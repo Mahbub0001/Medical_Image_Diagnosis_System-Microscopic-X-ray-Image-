@@ -9,7 +9,10 @@ from .api.routes.auth import router as auth_router
 from .api.routes.prediction import router as prediction_router
 from .api.routes.admin import router as admin_router
 
-Base.metadata.create_all(bind=engine)
+try:
+    Base.metadata.create_all(bind=engine)
+except Exception as exc:
+    print(f"Notice: Table initialization warning: {exc}")
 
 app = FastAPI(title=settings.app_name)
 

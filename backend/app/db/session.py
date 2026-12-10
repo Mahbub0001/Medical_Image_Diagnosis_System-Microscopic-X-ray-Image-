@@ -20,8 +20,15 @@ else:
         pool_size=5,
         max_overflow=10,
         pool_recycle=1800,
-        pool_pre_ping=True
+        pool_pre_ping=True,
     )
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        print(f"WARNING: Primary PostgreSQL unreachable ({exc}). Falling back to local SQLite.")
+        database_url = "sqlite:///./biolens.db"
+        engine = create_engine(database_url, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
