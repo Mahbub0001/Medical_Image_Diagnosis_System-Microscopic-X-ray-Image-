@@ -14,7 +14,7 @@ try:
 except Exception as exc:
     print(f"Notice: Table initialization warning: {exc}")
 
-app = FastAPI(title=settings.app_name)
+app = FastAPI(title=settings.app_name, allow_methods=["*"], allow_headers=["*"])
 
 origins = [
     "http://localhost:3000",
@@ -61,3 +61,8 @@ def preload_models():
 @app.get("/")
 def root():
     return {"message": "BioLens API is running"}
+
+@app.get("/health")
+@app.head("/health")
+def health_check():
+    return {"status": "healthy"}
