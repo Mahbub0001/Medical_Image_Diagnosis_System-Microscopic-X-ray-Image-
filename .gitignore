@@ -55,3 +55,7 @@ docker-compose.override.yml
 # Android Local APK downloads
 android-apk/
 
+*.png
+*.jpg
+*.jpeg
+*.bat
