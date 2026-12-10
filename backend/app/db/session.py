@@ -5,7 +5,9 @@ from ..core.config import settings
 connect_args = {}
 database_url = settings.database_url
 if database_url.startswith("postgres://"):
-    database_url = database_url.replace("postgres://", "postgresql://", 1)
+    database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 if database_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
@@ -24,10 +26,8 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 
-def ensure_sqlite_schema():
-    """Safely add missing columns to existing SQLite tables on startup."""
-    if not database_url.startswith("sqlite"):
-        return
+def ensure_database_schema():
+    """Safely add missing columns to existing SQLite or PostgreSQL tables on startup."""
     try:
         inspector = inspect(engine)
         if "predictions" in inspector.get_table_names():
@@ -36,10 +36,10 @@ def ensure_sqlite_schema():
                 with engine.begin() as conn:
                     conn.execute(text("ALTER TABLE predictions ADD COLUMN probabilities_json TEXT"))
     except Exception as exc:
-        print(f"Notice: SQLite schema check skipped: {exc}")
+        print(f"Notice: Database schema check skipped: {exc}")
 
 
-ensure_sqlite_schema()
+ensure_database_schema()
 
 
 def get_db():
