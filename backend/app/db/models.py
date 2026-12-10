@@ -31,6 +31,7 @@ class Prediction(Base):
     patient_name = Column(String(120), nullable=True)
     phone_number = Column(String(30), nullable=True, index=True)
     notes = Column(Text, nullable=True)
+    probabilities_json = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="predictions")

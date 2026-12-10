@@ -2,11 +2,14 @@ from pathlib import Path
 import uuid
 import gc
 import re
+import json
+import csv
+import io
 import httpx
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, BackgroundTasks
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from ...core.config import settings
 from ...services.image_validation import validate_uploaded_image, resize_image_in_place
@@ -203,7 +206,8 @@ async def analyze_image(
         risk_level=prediction_result["risk_level"],
         patient_name=patient_name,
         phone_number=phone_number,
-        notes=f"Patient: {patient_name} | Phone: {phone_number or 'N/A'}"
+        notes=f"Patient: {patient_name} | Phone: {phone_number or 'N/A'}",
+        probabilities_json=json.dumps(prediction_result.get("probabilities", {})),
     )
     db.add(db_prediction)
     db.flush()  # Populates ID in 1 step without separate network commit
@@ -388,6 +392,7 @@ async def analyze_comprehensive(
                 f"[Comprehensive Panel | {item['disease_label']}] "
                 f"Patient: {patient_name} | Phone: {phone_number or 'N/A'}"
             ),
+            probabilities_json = json.dumps(pred_res.get("probabilities", {})),
         )
         db.add(db_pred)
         db_predictions.append((db_pred, pred_res, item))
@@ -512,41 +517,79 @@ def download_combined_report(
     )
 
 
-@router.get("/history")
-def get_prediction_history(
-    user_id: Optional[int] = None, 
+def _extract_patient_fields(pred: Prediction) -> tuple[str, str]:
+    p_name = pred.patient_name
+    if not p_name and pred.notes and "Patient: " in pred.notes:
+        p_name = pred.notes.split("Patient: ")[1].split(" |")[0]
+
+    p_phone = pred.phone_number
+    if not p_phone and pred.notes and "Phone: " in pred.notes:
+        p_phone = pred.notes.split("Phone: ")[1]
+
+    return (p_name or "User"), (p_phone or "N/A")
+
+
+def _apply_history_filters(
+    query,
+    user_id: Optional[int] = None,
     phone_number: Optional[str] = None,
-    skip: int = 0, 
-    limit: int = 100, 
-    db: Session = Depends(get_db)
+    disease_filter: Optional[str] = None,
+    risk_filter: Optional[str] = None,
 ):
-    """Get prediction history, optionally filtered by user_id or phone_number, with pagination"""
-    query = db.query(Prediction)
     if user_id:
         query = query.filter(Prediction.user_id == user_id)
     if phone_number:
         clean_phone = phone_number.strip()
-        query = query.filter(
-            (Prediction.phone_number == clean_phone) | 
-            (Prediction.notes.contains(clean_phone))
-        )
+        if clean_phone:
+            query = query.filter(
+                (Prediction.phone_number == clean_phone)
+                | (Prediction.notes.contains(clean_phone))
+            )
+    if disease_filter:
+        df = disease_filter.strip()
+        df_lower = df.lower()
+        if df and df_lower != "all":
+            if df_lower == "blood":
+                query = query.filter(~Prediction.predicted_disease.ilike("%lung%"))
+            elif df_lower == "lung":
+                query = query.filter(Prediction.predicted_disease.ilike("%lung%"))
+            else:
+                query = query.filter(Prediction.predicted_disease.ilike(f"%{df}%"))
+    if risk_filter:
+        rf = risk_filter.strip()
+        if rf and rf.lower() != "all":
+            query = query.filter(Prediction.risk_level.ilike(f"%{rf}%"))
+    return query
+
+
+@router.get("/history")
+def get_prediction_history(
+    user_id: Optional[int] = None,
+    phone_number: Optional[str] = None,
+    disease_filter: Optional[str] = None,
+    risk_filter: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+):
+    """Get prediction history, optionally filtered by user_id, phone_number, disease_filter, or risk_filter."""
+    query = _apply_history_filters(
+        db.query(Prediction),
+        user_id=user_id,
+        phone_number=phone_number,
+        disease_filter=disease_filter,
+        risk_filter=risk_filter,
+    )
     predictions = query.order_by(Prediction.created_at.desc()).offset(skip).limit(limit).all()
-    
+
     result = []
     for pred in predictions:
-        p_name = pred.patient_name
-        if not p_name and pred.notes and "Patient: " in pred.notes:
-            p_name = pred.notes.split("Patient: ")[1].split(" |")[0]
-            
-        p_phone = pred.phone_number
-        if not p_phone and pred.notes and "Phone: " in pred.notes:
-            p_phone = pred.notes.split("Phone: ")[1]
-
+        p_name, p_phone = _extract_patient_fields(pred)
         result.append({
             "id": pred.id,
             "user_id": pred.user_id,
-            "patient_name": p_name or "User",
-            "phone_number": p_phone or "N/A",
+            "patient_name": p_name,
+            "phone_number": p_phone,
             "predicted_disease": pred.predicted_disease,
             "predicted_class": pred.predicted_class,
             "confidence": pred.confidence,
@@ -558,6 +601,63 @@ def get_prediction_history(
             "heatmap_url": format_db_url(pred.heatmap_path, "/static/heatmaps/"),
         })
     return result
+
+
+@router.get("/export-csv")
+def export_predictions_csv(
+    user_id: Optional[int] = None,
+    phone_number: Optional[str] = None,
+    disease_filter: Optional[str] = None,
+    risk_filter: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """Export prediction records as a downloadable CSV file."""
+    query = _apply_history_filters(
+        db.query(Prediction),
+        user_id=user_id,
+        phone_number=phone_number,
+        disease_filter=disease_filter,
+        risk_filter=risk_filter,
+    )
+    predictions = query.order_by(Prediction.created_at.desc()).all()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "id",
+        "created_at",
+        "patient_name",
+        "phone_number",
+        "predicted_disease",
+        "predicted_class",
+        "confidence",
+        "certainty",
+        "risk_level",
+        "notes",
+        "report_url",
+    ])
+    for pred in predictions:
+        p_name, p_phone = _extract_patient_fields(pred)
+        writer.writerow([
+            pred.id,
+            pred.created_at.isoformat() if pred.created_at else "",
+            p_name,
+            p_phone,
+            pred.predicted_disease,
+            pred.predicted_class,
+            round(float(pred.confidence), 4) if pred.confidence is not None else "",
+            pred.certainty,
+            pred.risk_level,
+            pred.notes or "",
+            format_db_url(pred.report_path, "/static/reports/") or "",
+        ])
+
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="biolens_predictions.csv"'},
+    )
 
 @router.get("/history/{prediction_id}")
 def get_prediction_detail(prediction_id: int, db: Session = Depends(get_db)):
@@ -631,43 +731,53 @@ def reconstruct_prediction_result(prediction: Prediction) -> dict:
     disease = prediction.predicted_disease.lower() if prediction.predicted_disease else ""
     predicted_class = prediction.predicted_class
     confidence = prediction.confidence
-    
-    # Class mapping matching our model registry display names
-    class_map = {
-        "malaria": ["Parasitized", "Uninfected"],
-        "leukemia": ["Benign", "Early", "Pre", "Pro"],
-        "anemia": ["Anemic", "Normal"],
-        "lung": ["Normal", "Pneumonia", "Tuberculosis"]
-    }
-    
-    classes = []
-    for k, val in class_map.items():
-        if k in disease:
-            classes = val
-            break
-            
+
     probabilities = {}
-    if classes:
-        # Distribute probabilities: confidence for predicted class, and split remainder
-        remaining_classes = [c for c in classes if c.lower() != predicted_class.lower()]
-        actual_predicted_class = None
-        for c in classes:
-            if c.lower() == predicted_class.lower():
-                actual_predicted_class = c
+    raw_probs_json = getattr(prediction, "probabilities_json", None)
+    if raw_probs_json:
+        try:
+            parsed = json.loads(raw_probs_json)
+            if isinstance(parsed, dict) and parsed:
+                probabilities = {str(k): float(v) for k, v in parsed.items()}
+        except (TypeError, ValueError):
+            probabilities = {}
+
+    if not probabilities:
+        # Fallback for legacy rows without probabilities_json
+        class_map = {
+            "malaria": ["Parasitized", "Uninfected"],
+            "leukemia": ["Benign", "Early", "Pre", "Pro"],
+            "anemia": ["Anemic", "Normal"],
+            "lung": ["Normal", "Pneumonia", "Tuberculosis"]
+        }
+
+        classes = []
+        for k, val in class_map.items():
+            if k in disease:
+                classes = val
                 break
-        
-        if actual_predicted_class:
-            probabilities[actual_predicted_class] = confidence
-            if remaining_classes:
-                remaining_prob = (1.0 - confidence) / len(remaining_classes)
-                for rc in remaining_classes:
-                    probabilities[rc] = max(0.0, remaining_prob)
+
+        if classes:
+            remaining_classes = [c for c in classes if c.lower() != predicted_class.lower()]
+            actual_predicted_class = None
+            for c in classes:
+                if c.lower() == predicted_class.lower():
+                    actual_predicted_class = c
+                    break
+
+            if actual_predicted_class:
+                probabilities[actual_predicted_class] = confidence
+                if remaining_classes:
+                    remaining_prob = (1.0 - confidence) / len(remaining_classes)
+                    for rc in remaining_classes:
+                        probabilities[rc] = max(0.0, remaining_prob)
+            else:
+                probabilities[predicted_class] = confidence
         else:
             probabilities[predicted_class] = confidence
-    else:
-        probabilities[predicted_class] = confidence
 
     return {
+        "prediction_id": prediction.id,
         "predicted_disease": prediction.predicted_disease,
         "predicted_class": prediction.predicted_class,
         "confidence": prediction.confidence,
@@ -677,6 +787,7 @@ def reconstruct_prediction_result(prediction: Prediction) -> dict:
         "suggestion": clinical_suggestion(prediction.predicted_class, prediction.risk_level),
         "heatmap_path": prediction.heatmap_path,
         "heatmap_url": prediction.heatmap_path,
+        "report_url": format_db_url(prediction.report_path, "/static/reports/"),
     }
 
 def delete_temp_file(path: str):

@@ -15,6 +15,8 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
 from reportlab.pdfgen import canvas as pdfcanvas
 from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 
 
 def _get_heatmap_flowable(heatmap_ref: str, width_mm: float = 160):
@@ -309,6 +311,47 @@ def _prob_table(probabilities: dict, accent=C_PRIMARY):
     return t
 
 
+def _make_qr_drawing(value: str, size_mm: float = 22) -> Drawing:
+    """Builds a crisp vector QR code Drawing scaled to size_mm."""
+    size_pt = size_mm * mm
+    qr = QrCodeWidget(value)
+    bounds = qr.getBounds()
+    w = max(bounds[2] - bounds[0], 1)
+    h = max(bounds[3] - bounds[1], 1)
+    d = Drawing(size_pt, size_pt, transform=[size_pt / w, 0, 0, size_pt / h, 0, 0])
+    d.add(qr)
+    return d
+
+
+def _patient_info_with_qr(patient_rows: list, verify_value: str, report_id: str) -> Table:
+    """Renders the 2-column patient info table alongside a QR verification box (170mm total)."""
+    info_table = _two_col_table(patient_rows, col_w=(50, 88))
+    qr_drawing = _make_qr_drawing(verify_value, size_mm=22)
+    qr_caption = Paragraph(
+        f"<b>Verify Report</b><br/>{report_id}",
+        ParagraphStyle("QRC", fontSize=6.5, fontName="Helvetica",
+                       textColor=C_MUTED, alignment=TA_CENTER, leading=8.5),
+    )
+    qr_box = Table([[qr_drawing], [qr_caption]], colWidths=[30 * mm])
+    qr_box.setStyle(TableStyle([
+        ("ALIGN",         (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+        ("BACKGROUND",    (0, 0), (-1, -1), C_ROW_ALT),
+        ("TOPPADDING",    (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("BOX",           (0, 0), (-1, -1), 0.4, C_BORDER),
+    ]))
+    wrapper = Table([[info_table, qr_box]], colWidths=[140 * mm, 30 * mm])
+    wrapper.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
+        ("TOPPADDING",    (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    return wrapper
+
+
 def _disclaimer_block(styles):
     return [
         Spacer(1, 6 * mm),
@@ -351,7 +394,10 @@ def generate_text_report(
         ["Report Reference",   report_id],
         ["Analysis Date",  datetime.utcnow().strftime("%d %B %Y, %H:%M UTC")],
     ]
-    elements.append(_two_col_table(patient_rows))
+    verify_target = prediction.get("report_url") or f"BIOLENS:{report_id}"
+    if str(verify_target).startswith("/"):
+        verify_target = f"{settings.frontend_url.rstrip('/')}{verify_target}"
+    elements.append(_patient_info_with_qr(patient_rows, str(verify_target), report_id))
     elements.append(Spacer(1, 5 * mm))
 
     # ── Diagnosis Result ─────────────────────────────────────────────────────
@@ -471,7 +517,11 @@ def generate_combined_report(
         ["Report Reference",   report_id],
         ["Analysis Date",      datetime.utcnow().strftime("%d %B %Y, %H:%M UTC")],
     ]
-    elements.append(_two_col_table(patient_rows))
+    first_report_url = next((f.get("report_url") for f in findings if f.get("report_url")), None)
+    verify_target = first_report_url or f"BIOLENS:{report_id}"
+    if str(verify_target).startswith("/"):
+        verify_target = f"{settings.frontend_url.rstrip('/')}{verify_target}"
+    elements.append(_patient_info_with_qr(patient_rows, str(verify_target), report_id))
     elements.append(Spacer(1, 5 * mm))
 
     # ── Executive Summary ─────────────────────────────────────────────────────

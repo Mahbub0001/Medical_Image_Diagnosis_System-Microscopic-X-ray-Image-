@@ -8,9 +8,18 @@ def estimate_blur_score(pil_image: Image.Image) -> float:
     if w > max_size or h > max_size:
         scale = max_size / max(w, h)
         pil_image = pil_image.resize((int(w * scale), int(h * scale)), Image.Resampling.BILINEAR)
-    
+
     arr = np.array(pil_image.convert("L"), dtype=np.float32)
-    return float(arr.var())
+    if arr.shape[0] < 3 or arr.shape[1] < 3:
+        return 0.0
+
+    center = arr[1:-1, 1:-1]
+    up = arr[:-2, 1:-1]
+    down = arr[2:, 1:-1]
+    left = arr[1:-1, :-2]
+    right = arr[1:-1, 2:]
+    laplacian = -4.0 * center + up + down + left + right
+    return float(laplacian.var())
 
 def validate_uploaded_image(file_path: str):
     image = Image.open(file_path).convert("RGB")
@@ -20,7 +29,7 @@ def validate_uploaded_image(file_path: str):
     errors = []
     if width < 100 or height < 100:
         errors.append("Image resolution is too low.")
-    if blur_score < 100.0:
+    if blur_score < 15.0:
         errors.append("Image looks blurry.")
     return {
         "valid": len(errors) == 0,

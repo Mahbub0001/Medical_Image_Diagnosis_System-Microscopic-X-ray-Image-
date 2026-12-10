@@ -15,8 +15,8 @@
     "semantic_hash": ""
   },
   "backend/app/api/routes/admin.py": {
-    "mtime": 1780328155.6252806,
-    "ast_hash": "7678f5ce318c9c7723cbdf417ba63c53",
+    "mtime": 1796863246.2890272,
+    "ast_hash": "1c95804c50bc1557ab0f92f6d7a6ffea",
     "semantic_hash": ""
   },
   "backend/app/api/routes/auth.py": {
@@ -25,8 +25,8 @@
     "semantic_hash": ""
   },
   "backend/app/api/routes/prediction.py": {
-    "mtime": 1789754749.2139845,
-    "ast_hash": "3c69d3d52b3356ec1f38a18eb43a035e",
+    "mtime": 1796863246.2841737,
+    "ast_hash": "d11e21a8104f556b6ea4c6981926a32a",
     "semantic_hash": ""
   },
   "backend/app/core/__init__.py": {
@@ -50,13 +50,13 @@
     "semantic_hash": ""
   },
   "backend/app/db/models.py": {
-    "mtime": 1784734276.8096108,
-    "ast_hash": "10d63bb1cbd6bfbdf11f442952ec900d",
+    "mtime": 1796863226.7482314,
+    "ast_hash": "df27e2ddd21fcd8bb046307a2ee6c2a8",
     "semantic_hash": ""
   },
   "backend/app/db/session.py": {
-    "mtime": 1781265012.060499,
-    "ast_hash": "aad704646adfb0198a0eb53896aac62a",
+    "mtime": 1796863226.7536974,
+    "ast_hash": "c09cd625c62a0f55328b9270d7f18bba",
     "semantic_hash": ""
   },
   "backend/app/main.py": {
@@ -120,13 +120,13 @@
     "semantic_hash": ""
   },
   "backend/app/services/image_validation.py": {
-    "mtime": 1781265012.0617971,
-    "ast_hash": "518c99a32f270beb7a8637ae9521ba28",
+    "mtime": 1796863226.7578888,
+    "ast_hash": "32039a8b4cbf0735210693ddc47254b8",
     "semantic_hash": ""
   },
   "backend/app/services/report_service.py": {
-    "mtime": 1789754786.8074646,
-    "ast_hash": "aa7b78ad0b338b08373b0c588acadc5d",
+    "mtime": 1796863246.2940488,
+    "ast_hash": "bbf733c49bb1de31266db485e1863e50",
     "semantic_hash": ""
   },
   "backend/cloudinary_test.py": {
@@ -145,38 +145,38 @@
     "semantic_hash": ""
   },
   "frontend/package.json": {
-    "mtime": 1789884777.4348712,
-    "ast_hash": "93e6308426adb80fb61a5c473770712d",
+    "mtime": 1789885765.0857196,
+    "ast_hash": "afc5d12f1050c2168a0c0f445ce81f1b",
     "semantic_hash": ""
   },
   "frontend/src/App.jsx": {
-    "mtime": 1789884716.529696,
-    "ast_hash": "1f68346a682c1a5b74fc595611229210",
+    "mtime": 1796863234.408827,
+    "ast_hash": "a475ff7d22621bbe01170a5d3c65b5cb",
     "semantic_hash": ""
   },
   "frontend/src/api/client.js": {
-    "mtime": 1789884609.98491,
-    "ast_hash": "ed856865652c8b67071233f8e243451f",
+    "mtime": 1789892093.832112,
+    "ast_hash": "27e12ca48857c38b406e873ad8029fe3",
     "semantic_hash": ""
   },
   "frontend/src/components/AppLayout.jsx": {
-    "mtime": 1776954961.5074472,
-    "ast_hash": "04b59dddbc8947cbc024fcc06b102935",
+    "mtime": 1796863234.3987582,
+    "ast_hash": "ee78e656b6aa6124b42933046cf25359",
     "semantic_hash": ""
   },
   "frontend/src/components/PredictionSummaryChart.jsx": {
-    "mtime": 1787001291.0168872,
-    "ast_hash": "3a61acbb3b57049a73744d3b95b5b560",
+    "mtime": 1796863231.9079573,
+    "ast_hash": "4da5c19b0bbb9d3fb5df5cb0ed28da8b",
     "semantic_hash": ""
   },
   "frontend/src/components/Sidebar.jsx": {
-    "mtime": 1789884705.8987842,
-    "ast_hash": "605123f4be712711369a90ac4b78fbaf",
+    "mtime": 1796863234.377243,
+    "ast_hash": "bca5f1479a375a0fbc60aa4acdcf5cdb",
     "semantic_hash": ""
   },
   "frontend/src/components/StatsCards.jsx": {
-    "mtime": 1787001287.1041667,
-    "ast_hash": "c36e650916d39102ed0e6b931c9758c0",
+    "mtime": 1796863223.450256,
+    "ast_hash": "b00790aef780341962ca0433a63d14b5",
     "semantic_hash": ""
   },
   "frontend/src/components/ThemeContext.jsx": {
@@ -190,28 +190,28 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/DashboardPage.jsx": {
-    "mtime": 1787001282.1490684,
-    "ast_hash": "8ec9365fa61ba241ac99a5054a2492a3",
+    "mtime": 1796863247.312475,
+    "ast_hash": "4e1e919e354bd3d91d9b85bbbd6961f1",
     "semantic_hash": ""
   },
   "frontend/src/pages/HistoryPage.jsx": {
-    "mtime": 1787001298.543527,
-    "ast_hash": "909f8e399c260b7a03cf214cd12bb5a9",
+    "mtime": 1796863288.989934,
+    "ast_hash": "f63cc6954b36fed2a0406604a258df20",
     "semantic_hash": ""
   },
   "frontend/src/pages/LungXrayPage.jsx": {
-    "mtime": 1786376878.3510416,
-    "ast_hash": "a2081bac75d8effff726c960b238ac65",
+    "mtime": 1796863326.267604,
+    "ast_hash": "8bd5c0c6f5de1cf883b7cef810b14b4c",
     "semantic_hash": ""
   },
   "frontend/src/pages/UploadPage.jsx": {
-    "mtime": 1789884657.8747773,
-    "ast_hash": "a64cf70fa20330a19ac571569d5e4d63",
+    "mtime": 1796863358.2123954,
+    "ast_hash": "da0638a0362a39669f41a8d7d9a4d907",
     "semantic_hash": ""
   },
   "frontend/src/utils/imageCompressor.js": {
-    "mtime": 1782915093.3429058,
-    "ast_hash": "338fb6e89698a8d3eaafbfb7429bba5c",
+    "mtime": 1789889313.5890083,
+    "ast_hash": "840cd2806644bb7d108d72077f280a15",
     "semantic_hash": ""
   },
   "frontend/vercel.json": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "frontend/index.html": {
-    "mtime": 1789884732.6716437,
-    "ast_hash": "7fc2af676d9e1a87656a952932e36274",
+    "mtime": 1796863219.3953319,
+    "ast_hash": "b9b357fadfeda89d2f7a0cf6065be1e3",
     "semantic_hash": ""
   },
   "run.txt": {
@@ -360,13 +360,13 @@
     "semantic_hash": ""
   },
   "huggingface_space/app.py": {
-    "mtime": 1783366517.048736,
-    "ast_hash": "8fc53d47a3a42fb20ec471bb39fe84fe",
+    "mtime": 1789914857.525252,
+    "ast_hash": "3f9fcfe446f0d15b39c0d5b0af3d508c",
     "semantic_hash": ""
   },
   "huggingface_space/inference.py": {
-    "mtime": 1786649110.0202157,
-    "ast_hash": "408fc27740d917501a96a5cda42aa08f",
+    "mtime": 1789913692.9834485,
+    "ast_hash": "4ae12ebd2034b48bd78689c5a09e8a7b",
     "semantic_hash": ""
   },
   "huggingface_space/model_loader.py": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "huggingface_space/requirements.txt": {
-    "mtime": 1786300938.2996604,
-    "ast_hash": "8001d0578ab047c6dd96001f7abed305",
+    "mtime": 1789914805.7577744,
+    "ast_hash": "cff27706feb3b7466c499e3b4f934c0a",
     "semantic_hash": ""
   },
   "specs.md": {
@@ -412,16 +412,6 @@
   "docs/capstone_project_overview.md": {
     "mtime": 1786997236.9554954,
     "ast_hash": "bd22a1fedaaaf9b2b4c8862bdf35c73b",
-    "semantic_hash": ""
-  },
-  "docs/images/architecture_poster_diagram.jpg": {
-    "mtime": 1786300688.353244,
-    "ast_hash": "33cd46cfadd73eaf20483dcbec632532",
-    "semantic_hash": ""
-  },
-  "docs/images/combined_architecture_diagram.jpg": {
-    "mtime": 1786301068.1145792,
-    "ast_hash": "85b95296e8d5cd2c863a8b0d5f6c0b2d",
     "semantic_hash": ""
   },
   "storage/heatmaps/4799813705fe4ca686d685e28ce3388a.png": {
@@ -452,11 +442,6 @@
   "backend/time_test.jpg": {
     "mtime": 1786999374.5855074,
     "ast_hash": "8b22cf073e9ad62edb4c65eb2ce07480",
-    "semantic_hash": ""
-  },
-  "docs/images/concise_blood_diagram_1786647421176.jpg": {
-    "mtime": 1786647546.3902974,
-    "ast_hash": "afc87ad8b918e21f859bdf009109a6f1",
     "semantic_hash": ""
   },
   "docs/images/concise_poster_diagram_1786647010334.jpg": {
@@ -48239,11 +48224,6 @@
     "ast_hash": "e2c669e500d453f05ffe63b7d6a1c90b",
     "semantic_hash": ""
   },
-  "docs/images/methodology_flowchart.png": {
-    "mtime": 1786996993.8259048,
-    "ast_hash": "0f92a3b700847dc4fede8301535527aa",
-    "semantic_hash": ""
-  },
   "build_deck.py": {
     "mtime": 1789797403.3133767,
     "ast_hash": "a3f2ef8c1dc6e9409378475ec770313c",
@@ -48265,7 +48245,7 @@
     "semantic_hash": ""
   },
   "frontend/android/app/capacitor.build.gradle": {
-    "mtime": 1789884761.3344238,
+    "mtime": 1789915105.244035,
     "ast_hash": "4b458e6dc449c41113f446e20b40a208",
     "semantic_hash": ""
   },
@@ -48275,58 +48255,33 @@
     "semantic_hash": ""
   },
   "frontend/android/app/src/main/assets/capacitor.config.json": {
-    "mtime": 1789884761.2641602,
-    "ast_hash": "84e307222a4f3abe49a21aa2213f3f8c",
+    "mtime": 1789915105.0715623,
+    "ast_hash": "d50ad1c1aeb547a562a8fc26d6654b02",
     "semantic_hash": ""
   },
   "frontend/android/app/src/main/assets/capacitor.plugins.json": {
-    "mtime": 1789884761.3052182,
+    "mtime": 1789915105.2064888,
     "ast_hash": "a2dd7e271a298f85d97538f91131fb54",
     "semantic_hash": ""
   },
-  "frontend/android/app/src/main/assets/public/assets/DashboardPage-BXIKM1t-.js": {
-    "mtime": 1789884752.7913833,
-    "ast_hash": "8d95de33d47b9e015671ba63f3407e63",
-    "semantic_hash": ""
-  },
-  "frontend/android/app/src/main/assets/public/assets/HistoryPage-Jf4gqXXr.js": {
-    "mtime": 1789884752.7913833,
-    "ast_hash": "bbb2a0a812a3f4a7f888c3808e059de2",
-    "semantic_hash": ""
-  },
-  "frontend/android/app/src/main/assets/public/assets/UploadPage-DUoYJ3g-.js": {
-    "mtime": 1789884752.8220346,
-    "ast_hash": "825af232ccee95b5335f7e690d034c8d",
-    "semantic_hash": ""
-  },
-  "frontend/android/app/src/main/assets/public/assets/index-AMoUaITV.js": {
-    "mtime": 1789884752.7913833,
-    "ast_hash": "a23518e09e7205161a85790e73f3486a",
-    "semantic_hash": ""
-  },
   "frontend/android/app/src/main/assets/public/assets/vendor-charts-DrPaipV3.js": {
-    "mtime": 1789884752.7913833,
+    "mtime": 1789915091.0403383,
     "ast_hash": "d440d90a683b4a4f3bf0988e7af89521",
     "semantic_hash": ""
   },
-  "frontend/android/app/src/main/assets/public/assets/web-BqIxPKgg.js": {
-    "mtime": 1789884752.8245642,
-    "ast_hash": "4665aca27160a408dfd6b15a6bd01a2c",
-    "semantic_hash": ""
-  },
   "frontend/android/app/src/main/assets/public/cordova.js": {
-    "mtime": 1789884761.330811,
+    "mtime": 1789915105.2378678,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
     "semantic_hash": ""
   },
   "frontend/android/app/src/main/assets/public/cordova_plugins.js": {
-    "mtime": 1789884761.330811,
+    "mtime": 1789915105.2378678,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
     "semantic_hash": ""
   },
   "frontend/android/app/src/main/java/com/biolens/app/MainActivity.java": {
-    "mtime": 1789884491.707651,
-    "ast_hash": "1bc424ba4318e70a9ad6123cf99cf07d",
+    "mtime": 1789888316.6739235,
+    "ast_hash": "37ba6d578dc41fb7dffbb0f32dfcb039",
     "semantic_hash": ""
   },
   "frontend/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java": {
@@ -48340,17 +48295,17 @@
     "semantic_hash": ""
   },
   "frontend/android/capacitor-cordova-android-plugins/build.gradle": {
-    "mtime": 1789884761.336691,
+    "mtime": 1789915105.2561553,
     "ast_hash": "2af61653d70c95d20802c8b5c433ba90",
     "semantic_hash": ""
   },
   "frontend/android/capacitor-cordova-android-plugins/cordova.variables.gradle": {
-    "mtime": 1789884761.336691,
+    "mtime": 1789915105.2581632,
     "ast_hash": "d2372a0ae9aa60abb8d03e7f06bf9194",
     "semantic_hash": ""
   },
   "frontend/android/capacitor.settings.gradle": {
-    "mtime": 1789884761.3344238,
+    "mtime": 1789915105.244035,
     "ast_hash": "18c407bd2d796cf59fa7fcb8c3aa6272",
     "semantic_hash": ""
   },
@@ -48365,13 +48320,13 @@
     "semantic_hash": ""
   },
   "frontend/android/variables.gradle": {
-    "mtime": 1789138888.0,
+    "mtime": 1789886668.2230418,
     "ast_hash": "4b3fce8ea2a515a9d2e47e74757172ec",
     "semantic_hash": ""
   },
   "frontend/capacitor.config.json": {
-    "mtime": 1789884473.0122135,
-    "ast_hash": "cea128aa03ded9f5dbfcd1100c45dc79",
+    "mtime": 1789888324.6546004,
+    "ast_hash": "65698560b51d9c1fe24ba1d1e0cf8308",
     "semantic_hash": ""
   },
   "frontend/src/components/MobileNavigationHandler.jsx": {
@@ -48380,8 +48335,8 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ServerSettingsModal.jsx": {
-    "mtime": 1789884679.2747133,
-    "ast_hash": "c9393b3621748e1ab7128d2310a9d86c",
+    "mtime": 1789890902.147508,
+    "ast_hash": "a3c1270e52e9bf71579ac8092bdd2ab8",
     "semantic_hash": ""
   },
   "generate_deck.py": {
@@ -48395,8 +48350,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/build-android.yml": {
-    "mtime": 1789884861.417248,
-    "ast_hash": "489fe87b8ab38353e3f56fb9ce1d8616",
+    "mtime": 1789915496.1258807,
+    "ast_hash": "39189325b3116f455f6c414c999fd99b",
     "semantic_hash": ""
   },
   "docker-compose.yml": {
@@ -48420,8 +48375,8 @@
     "semantic_hash": ""
   },
   "frontend/android/app/src/main/assets/public/index.html": {
-    "mtime": 1789884752.7913833,
-    "ast_hash": "296cf5ee3642d8c5323ef0a1f5601e12",
+    "mtime": 1789915091.036405,
+    "ast_hash": "87b59510ec7f512934225ea49976f9f4",
     "semantic_hash": ""
   },
   "paper/Copy of Research Poster in Blue & Gold Simple Style (1).pdf": {
@@ -48572,6 +48527,86 @@
   "paper/prediction.jpeg": {
     "mtime": 1789796517.17228,
     "ast_hash": "68123bb83a0109c7ab9da48124b6593b",
+    "semantic_hash": ""
+  },
+  ".github/modernize/java-upgrade/hooks/scripts/recordToolUse.ps1": {
+    "mtime": 1789915225.4388058,
+    "ast_hash": "9ecf230451dfd20ff4e0a2a01e80a4e6",
+    "semantic_hash": ""
+  },
+  ".github/modernize/java-upgrade/hooks/scripts/recordToolUse.sh": {
+    "mtime": 1789915225.439812,
+    "ast_hash": "e25ae501603ce6bf738198f5ce32ba83",
+    "semantic_hash": ""
+  },
+  "frontend/android/app/src/main/assets/public/assets/DashboardPage-kdo4ZMa6.js": {
+    "mtime": 1789915091.036405,
+    "ast_hash": "c2bec197632528a16cfbea7ff3c164ac",
+    "semantic_hash": ""
+  },
+  "frontend/android/app/src/main/assets/public/assets/HistoryPage-DgOQB-ge.js": {
+    "mtime": 1789915091.138,
+    "ast_hash": "618a1d536f4ea614f5c5cc9554357ff7",
+    "semantic_hash": ""
+  },
+  "frontend/android/app/src/main/assets/public/assets/UploadPage-DB0ZfkL-.js": {
+    "mtime": 1789915091.138,
+    "ast_hash": "8a080340bd1a2cf6abd1fddb81b6ca5f",
+    "semantic_hash": ""
+  },
+  "frontend/android/app/src/main/assets/public/assets/index-BcqQTo_8.js": {
+    "mtime": 1789915091.036405,
+    "ast_hash": "a6eda0cb663b3feb4ecc4c55cc20157c",
+    "semantic_hash": ""
+  },
+  "frontend/android/app/src/main/assets/public/assets/web--HwYwgHE.js": {
+    "mtime": 1789915091.0409212,
+    "ast_hash": "13a2ff2907447535591f49d1fe81d354",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/GradCamViewer.jsx": {
+    "mtime": 1796863238.2987447,
+    "ast_hash": "b64ebf0abc62811e682d5d7b1fbd0e72",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ModelInfoPage.jsx": {
+    "mtime": 1796863262.360628,
+    "ast_hash": "e42dd036bbb522b939e8e97fd157733c",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/i18n.js": {
+    "mtime": 1796863290.8628721,
+    "ast_hash": "fa338975fdbfd66dc5b839ac1885a71a",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/sampleImages.js": {
+    "mtime": 1796863259.8091867,
+    "ast_hash": "762af5d227837c27f618361efd62d83d",
+    "semantic_hash": ""
+  },
+  "huggingface_space/image_validation.py": {
+    "mtime": 1781265012.0617971,
+    "ast_hash": "518c99a32f270beb7a8637ae9521ba28",
+    "semantic_hash": ""
+  },
+  "huggingface_space/report_service.py": {
+    "mtime": 1789914792.9469314,
+    "ast_hash": "2e4fe0304f95153f2d29ce63007028d9",
+    "semantic_hash": ""
+  },
+  "storage/reports/combined_report_20260920_143355.pdf": {
+    "mtime": 1789914835.2772098,
+    "ast_hash": "8c4585fdcddc76e6b8cd048264333cc6",
+    "semantic_hash": ""
+  },
+  "storage/reports/report_20260920_143349.pdf": {
+    "mtime": 1789914829.9637244,
+    "ast_hash": "294358c9e8040482c9c5bf4a54976246",
+    "semantic_hash": ""
+  },
+  "docs/images/methodology.png": {
+    "mtime": 1790529342.553006,
+    "ast_hash": "5183c1d3fd5becb71e2abb466e3fc73a",
     "semantic_hash": ""
   }
 }

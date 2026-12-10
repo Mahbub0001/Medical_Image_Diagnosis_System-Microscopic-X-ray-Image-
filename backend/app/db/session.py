@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from ..core.config import settings
 
@@ -22,6 +22,25 @@ else:
     )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def ensure_sqlite_schema():
+    """Safely add missing columns to existing SQLite tables on startup."""
+    if not database_url.startswith("sqlite"):
+        return
+    try:
+        inspector = inspect(engine)
+        if "predictions" in inspector.get_table_names():
+            existing_cols = {col["name"] for col in inspector.get_columns("predictions")}
+            if "probabilities_json" not in existing_cols:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE predictions ADD COLUMN probabilities_json TEXT"))
+    except Exception as exc:
+        print(f"Notice: SQLite schema check skipped: {exc}")
+
+
+ensure_sqlite_schema()
+
 
 def get_db():
     db = SessionLocal()
