@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -9,7 +9,10 @@ from ...db.session import SessionLocal
 from ...rag.rag_service import (
     answer_clinical_question,
     build_suggested_questions,
+    delete_custom_document,
     get_kb_info,
+    ingest_custom_document,
+    list_kb_documents,
 )
 from .prediction import reconstruct_prediction_result
 
@@ -42,6 +45,51 @@ class ChatExplainRequest(BaseModel):
 def rag_kb_info():
     """Return metadata about the curated clinical RAG knowledge base."""
     return get_kb_info()
+
+
+@router.get("/documents")
+def rag_list_documents():
+    """List built-in curated guideline sources and custom uploaded documents."""
+    return list_kb_documents()
+
+
+@router.post("/ingest")
+async def rag_ingest_document(
+    file: UploadFile = File(...),
+    title: str = Form(""),
+    disease: str = Form("General"),
+    source_url: str = Form(""),
+):
+    """
+    Upload a custom clinical guideline (.pdf, .txt, or .md) to extend the RAG
+    knowledge base live. Chunks text and immediately rebuilds the vector index.
+    """
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 10 MB).")
+    try:
+        return ingest_custom_document(
+            content=content,
+            filename=file.filename or "guideline.pdf",
+            title=title,
+            disease=disease,
+            source_url=source_url,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest document: {exc}")
+
+
+@router.delete("/documents/{doc_id}")
+def rag_delete_document(doc_id: str):
+    """Remove an uploaded custom guideline document and refresh the vector index."""
+    try:
+        return delete_custom_document(doc_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to delete document: {exc}")
 
 
 @router.get("/suggestions/{prediction_id}")

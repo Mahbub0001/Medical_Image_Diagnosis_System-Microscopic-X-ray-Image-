@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../utils/i18n";
+import RagKnowledgeManager from "../components/RagKnowledgeManager";
 
 const CONDITIONS = [
   {
@@ -254,6 +255,9 @@ export default function ModelInfoPage() {
           </div>
         </section>
       </div>
+
+      {/* Feature #5: Live RAG Knowledge Base Auto-Ingestion */}
+      <RagKnowledgeManager />
     </div>
   );
 }

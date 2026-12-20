@@ -395,10 +395,16 @@ def generate_text_report(
         ["Report Reference",   report_id],
         ["Analysis Date",  datetime.utcnow().strftime("%d %B %Y, %H:%M UTC")],
     ]
-    verify_target = prediction.get("report_url") or f"BIOLENS:{report_id}"
-    if str(verify_target).startswith("/"):
-        verify_target = f"{settings.frontend_url.rstrip('/')}{verify_target}"
-    elements.append(_patient_info_with_qr(patient_rows, str(verify_target), report_id))
+    pred_id = prediction.get("prediction_id")
+    if pred_id:
+        verify_target = f"{settings.frontend_url.rstrip('/')}/verify/{pred_id}"
+        qr_label = f"BL-{int(pred_id):06d}"
+    else:
+        verify_target = prediction.get("report_url") or f"BIOLENS:{report_id}"
+        if str(verify_target).startswith("/"):
+            verify_target = f"{settings.frontend_url.rstrip('/')}{verify_target}"
+        qr_label = report_id
+    elements.append(_patient_info_with_qr(patient_rows, str(verify_target), qr_label))
     elements.append(Spacer(1, 5 * mm))
 
     # ── Diagnosis Result ─────────────────────────────────────────────────────
@@ -539,11 +545,17 @@ def generate_combined_report(
         ["Report Reference",   report_id],
         ["Analysis Date",      datetime.utcnow().strftime("%d %B %Y, %H:%M UTC")],
     ]
-    first_report_url = next((f.get("report_url") for f in findings if f.get("report_url")), None)
-    verify_target = first_report_url or f"BIOLENS:{report_id}"
-    if str(verify_target).startswith("/"):
-        verify_target = f"{settings.frontend_url.rstrip('/')}{verify_target}"
-    elements.append(_patient_info_with_qr(patient_rows, str(verify_target), report_id))
+    first_pred_id = next((f.get("prediction_id") for f in findings if f.get("prediction_id")), None)
+    if first_pred_id:
+        verify_target = f"{settings.frontend_url.rstrip('/')}/verify/{first_pred_id}"
+        qr_label = f"BL-{int(first_pred_id):06d}"
+    else:
+        first_report_url = next((f.get("report_url") for f in findings if f.get("report_url")), None)
+        verify_target = first_report_url or f"BIOLENS:{report_id}"
+        if str(verify_target).startswith("/"):
+            verify_target = f"{settings.frontend_url.rstrip('/')}{verify_target}"
+        qr_label = report_id
+    elements.append(_patient_info_with_qr(patient_rows, str(verify_target), qr_label))
     elements.append(Spacer(1, 5 * mm))
 
     # ── Executive Summary ─────────────────────────────────────────────────────

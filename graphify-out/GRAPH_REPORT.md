@@ -1,16 +1,16 @@
-# Graph Report - cap_software_2.0  (2026-12-10)
+# Graph Report - cap_software_2.0  (2026-12-21)
 
 ## Corpus Check
-- 100 files · ~23,587,462 words
+- 116 files · ~179,331 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1778 nodes · 4435 edges · 136 communities (127 shown, 9 thin omitted)
-- Extraction: 78% EXTRACTED · 22% INFERRED · 0% AMBIGUOUS · INFERRED: 958 edges (avg confidence: 0.6)
+- 1928 nodes · 4788 edges · 138 communities (124 shown, 14 thin omitted)
+- Extraction: 80% EXTRACTED · 20% INFERRED · 0% AMBIGUOUS · INFERRED: 965 edges (avg confidence: 0.6)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `61fa0fc4`
+- Built from commit: `f8269515`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -18,6 +18,7 @@
 - [[_COMMUNITY_BloodDetect AI — Medical Image Diagnosis System|BloodDetect AI — Medical Image Diagnosis System]]
 - [[_COMMUNITY_prediction.py|prediction.py]]
 - [[_COMMUNITY_routers.py|routers.py]]
+- [[_COMMUNITY_inference.py|inference.py]]
 - [[_COMMUNITY_auth.py|auth.py]]
 - [[_COMMUNITY_package.json|package.json]]
 - [[_COMMUNITY_client.js|client.js]]
@@ -104,7 +105,6 @@
 - [[_COMMUNITY_Os|Os]]
 - [[_COMMUNITY_f9|f9]]
 - [[_COMMUNITY_generate_deck.py|generate_deck.py]]
-- [[_COMMUNITY_W|W]]
 - [[_COMMUNITY_MASTER PROMPT FOR MANUS AI CAPSTONE PRESENTATION GENERATION|MASTER PROMPT FOR MANUS AI: CAPSTONE PRESENTATION GENERATION]]
 - [[_COMMUNITY_t7|t7]]
 - [[_COMMUNITY_ld|ld]]
@@ -120,16 +120,17 @@
 - [[_COMMUNITY_JL|JL]]
 - [[_COMMUNITY_h9|h9]]
 - [[_COMMUNITY_clamp|clamp]]
-- [[_COMMUNITY_F0|F0]]
-- [[_COMMUNITY_d6|d6]]
+- [[_COMMUNITY__8|_8]]
 - [[_COMMUNITY_lU|lU]]
 - [[_COMMUNITY_Gz|Gz]]
 - [[_COMMUNITY_recordToolUse.sh script|recordToolUse.sh script]]
-- [[_COMMUNITY_RegistryModelLoader|RegistryModelLoader]]
 - [[_COMMUNITY_image_validation.py|image_validation.py]]
+- [[_COMMUNITY_DummyBranch|DummyBranch]]
+- [[_COMMUNITY___init__.py|__init__.py]]
+- [[_COMMUNITY_Ct|Ct]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `t()` - 171 edges
+1. `t()` - 174 edges
 2. `r()` - 161 edges
 3. `n()` - 147 edges
 4. `i()` - 129 edges
@@ -147,43 +148,47 @@
   huggingface_space/inference.py → backend/app/ml/model_loader.py
 - `TrueMultiNet5` --uses--> `RegistryModelLoader`  [INFERRED]
   huggingface_space/inference.py → backend/app/ml/model_loader.py
-- `run_image_routing_check()` --calls--> `_load_lung_router_fresh()`  [INFERRED]
-  backend/app/ml/routers.py → huggingface_space/routers.py
+- `slide_bg()` --indirect_call--> `W()`  [INFERRED]
+  build_professional.py → frontend/android/app/src/main/assets/public/assets/index-BcqQTo_8.js
 - `generate_gradcam_heatmap()` --references--> `f`  [EXTRACTED]
   backend/app/ml/inference.py → frontend/android/app/src/main/assets/public/assets/index-BcqQTo_8.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (136 total, 9 thin omitted)
+## Communities (138 total, 14 thin omitted)
 
 ### Community 0 - "BloodDetect AI — Medical Image Diagnosis System"
 Cohesion: 0.18
 Nodes (10): 13. Complete File Structure, 15. Summary Statistics, 1.1 Diseases Supported, 1.2 Key Capabilities, 1. Project Overview, 2.1 Architecture Pattern, 2. System Architecture, 8. Image Validation Service (+2 more)
 
 ### Community 1 - "prediction.py"
-Cohesion: 0.27
-Nodes (10): analyze_comprehensive(), analyze_image(), _extract_patient_fields(), UploadFile, estimate_blur_score(), Image, Resizes the image in place if it exceeds max_size in width or height,     maint, resize_image_in_place() (+2 more)
+Cohesion: 0.10
+Nodes (41): Any, rag_delete_document(), rag_kb_info(), rag_list_documents(), Return metadata about the curated clinical RAG knowledge base., List built-in curated guideline sources and custom uploaded documents., Remove an uploaded custom guideline document and refresh the vector index., _get_api_key_candidates() (+33 more)
 
 ### Community 2 - "routers.py"
-Cohesion: 0.10
-Nodes (13): clear_router_cache(), ConvBnActLung, DSConvBlockBlood, DSConvBlockLung, _get_blood_router_cached(), Validates if the image matches the selected diagnostic domain.     Returns: (is, No-op: router models are no longer cached. Kept for API compatibility., ResidualDSBlockBlood (+5 more)
+Cohesion: 0.11
+Nodes (12): ConvBnActLung, DSConvBlockBlood, DSConvBlockLung, _get_blood_router_cached(), _get_lung_router_cached(), Validates if the image matches the selected diagnostic domain.     Returns: (is, ResidualDSBlockBlood, RoutingCNN (+4 more)
+
+### Community 3 - "inference.py"
+Cohesion: 0.15
+Nodes (10): preload_models(), DummyBranch, FullEnsembleModel, get_blood_ensemble_model(), _normalize_class_token(), Normalize class labels such as 'Malaria: Parasitized' -> 'parasitized'., Occlusion / flip-test: mask the top focus regions, re-run inference,     and me, run_occlusion_flip_test() (+2 more)
 
 ### Community 4 - "auth.py"
-Cohesion: 0.26
-Nodes (13): login(), Session, register(), create_access_token(), get_password_hash(), verify_password(), User, get_db() (+5 more)
+Cohesion: 0.24
+Nodes (14): login(), Session, register(), ChatMessage, create_access_token(), get_password_hash(), verify_password(), User (+6 more)
 
 ### Community 5 - "package.json"
-Cohesion: 0.08
-Nodes (24): dependencies, axios, @capacitor/android, @capacitor/app, @capacitor/core, @capacitor/status-bar, react-dom, react-router-dom (+16 more)
+Cohesion: 0.07
+Nodes (26): dependencies, axios, @capacitor/android, @capacitor/app, @capacitor/core, @capacitor/status-bar, react, react-dom (+18 more)
 
 ### Community 6 - "client.js"
-Cohesion: 0.06
-Nodes (63): bx(), by(), cx(), lx(), ly(), react, api, getApiBaseUrl() (+55 more)
+Cohesion: 0.12
+Nodes (15): App(), DashboardPage, HistoryPage, LungXrayPage, ModelInfoPage, PageFallback(), UploadPage, VerifyReportPage (+7 more)
 
 ### Community 7 - "App.jsx"
 Cohesion: 0.02
-Nodes (42): [_4,P4], _7(), ab(), Ac(), Br(), bv, bz(), c2 (+34 more)
+Nodes (61): [_4,P4], _7(), ab(), Ac(), Br(), bU(), bv, bz() (+53 more)
 
 ### Community 8 - "11.2 Pages & Features"
 Cohesion: 0.17
@@ -194,8 +199,8 @@ Cohesion: 0.25
 Nodes (8): 5.1 API Endpoints, 5.2 Prediction Workflow (End-to-End), 5.3 CORS Configuration, 5. Backend API Specification, Admin Routes (`/admin`), Authentication Routes (`/auth`), Prediction Routes (`/predict`), Static File Routes
 
 ### Community 10 - "6. Database Schema"
-Cohesion: 0.12
-Nodes (11): ConvBnActLung, DSConvBlockBlood, DSConvBlockLung, _load_blood_router_fresh(), _load_lung_router_fresh(), ResidualDSBlockBlood, RoutingCNN, RoutingNet (+3 more)
+Cohesion: 0.07
+Nodes (26): Base, analyze_comprehensive(), analyze_image(), get_admin_summary(), get_history(), get_prediction_report(), predict_legacy(), Prediction (+18 more)
 
 ### Community 11 - "BloodDetect AI Project Pack"
 Cohesion: 0.40
@@ -206,8 +211,8 @@ Cohesion: 0.09
 Nodes (50): _disclaimer_block(), generate_combined_report(), generate_text_report(), _get_heatmap_flowable(), _make_page_decorator(), _make_qr_drawing(), _make_stat_cell(), _make_styles() (+42 more)
 
 ### Community 27 - "routers.py"
-Cohesion: 0.30
-Nodes (15): dh(), Ea(), fh(), Hv(), il(), Jp(), Kv(), my() (+7 more)
+Cohesion: 0.07
+Nodes (54): an(), io(), jo(), al(), Ay(), by(), Cf(), ch() (+46 more)
 
 ### Community 28 - "Hugging Face Migration — Agent Prompt"
 Cohesion: 0.10
@@ -230,148 +235,148 @@ Cohesion: 0.12
 Nodes (16): 📌 1. Executive Summary & Core Mission, 🏗️ 2. Dual-Mode Architecture & Cloud Stack, 🧠 3. Machine Learning Models & Deep Pipelines, 🔍 4. Explainable AI (Grad-CAM Visualizations), 📑 5. Professional Medical Report Architecture, 📋 6. Summary Matrix of System Core Features, 8 Canonical Blood Classes:, A. Dual Execution Modes (+8 more)
 
 ### Community 33 - "mg"
-Cohesion: 0.10
-Nodes (35): _8(), a4(), a8(), ae(), b8(), d8(), e8(), ES() (+27 more)
+Cohesion: 0.12
+Nodes (26): a4(), ae(), b8(), d8(), e8(), f8(), g4, g8() (+18 more)
 
 ### Community 34 - "index-AMoUaITV.js"
-Cohesion: 0.09
-Nodes (33): br(), concat(), cr(), de(), dn(), _e, en, gr() (+25 more)
+Cohesion: 0.12
+Nodes (24): br(), cr(), de(), _e, gr(), ie(), je(), jr() (+16 more)
 
 ### Community 35 - "t"
-Cohesion: 0.07
-Nodes (35): $9(), Aj(), az(), bM(), Ct(), d9(), e_(), e2() (+27 more)
+Cohesion: 0.24
+Nodes (10): resolveServerUrl(), getRegionLabel(), GradCamViewer(), REGION_COLORS, ZOOM_LEVELS, escapeCsv(), HistoryPage(), isLungRecord() (+2 more)
 
 ### Community 36 - "r"
-Cohesion: 0.10
-Nodes (28): Po(), bd(), bg(), d0(), dg(), e5(), Eh(), FD() (+20 more)
+Cohesion: 0.09
+Nodes (27): Cy(), e2(), eo(), Fi(), fS(), fu(), Gu(), hj() (+19 more)
 
 ### Community 37 - "a"
-Cohesion: 0.07
-Nodes (25): _0(), aA(), aR(), b6, cp(), cv(), da(), gF() (+17 more)
+Cohesion: 0.06
+Nodes (29): bs(), He(), _0(), aA(), aR(), Bb(), d_(), da() (+21 more)
 
 ### Community 38 - "P"
-Cohesion: 0.17
-Nodes (18): f, certainty_label(), clinical_suggestion(), DummyBranch, find_best_gradcam_layer(), FullEnsembleModel, generate_ensemble_gradcam_heatmap(), generate_fallback_heatmap() (+10 more)
+Cohesion: 0.22
+Nodes (17): f, certainty_label(), clinical_suggestion(), find_best_gradcam_layer(), FullEnsembleModel, generate_ensemble_gradcam_heatmap(), generate_fallback_heatmap(), generate_gradcam_heatmap() (+9 more)
 
 ### Community 39 - "n"
-Cohesion: 0.08
-Nodes (33): Ba(), Fp(), fS(), fu(), G_(), g6(), ho(), Io() (+25 more)
+Cohesion: 0.15
+Nodes (7): admin_summary(), Session, Settings, ensure_database_schema(), get_db(), Safely add missing columns to existing SQLite or PostgreSQL tables on startup., BaseSettings
 
 ### Community 40 - "ws"
-Cohesion: 0.10
-Nodes (27): hr(), kr(), ur(), wr(), Ag(), bS(), Dl(), dS() (+19 more)
+Cohesion: 0.08
+Nodes (36): xn(), b3(), C0(), e_(), fl(), G3(), Gb(), gF() (+28 more)
 
 ### Community 41 - "r"
-Cohesion: 0.67
-Nodes (3): ts(), pw(), tS
+Cohesion: 0.17
+Nodes (26): ALLOWED_ROUTER_AGENTS, ALLOWED_ROUTER_TOOLS, ASSESSMENT_COVERAGE, ASSESSMENT_COVERAGE_SOURCES, assessmentConfig(), assessmentCoverageArgument(), assessmentCoverageSourceArgument(), assessmentPrompt() (+18 more)
 
 ### Community 42 - "i"
-Cohesion: 0.07
-Nodes (35): b3(), Bb(), C0(), eo(), fl(), fo(), hB, Hc() (+27 more)
+Cohesion: 0.13
+Nodes (21): hr(), wr(), Bn(), de(), hF(), Jx(), ko(), nn() (+13 more)
 
 ### Community 43 - "so"
 Cohesion: 0.05
-Nodes (47): Ae, ar(), bn, co(), constructor(), dr(), ds, Et (+39 more)
+Nodes (39): Ae, ar(), bn, ce(), concat(), dr(), ds, Et (+31 more)
 
 ### Community 44 - ".forEach"
-Cohesion: 0.11
-Nodes (31): ce(), fe(), fo(), Ge(), He(), ls(), mn(), n() (+23 more)
+Cohesion: 0.09
+Nodes (36): accessor(), ao(), as, At(), co(), constructor(), delete(), en (+28 more)
 
 ### Community 45 - "Ss"
-Cohesion: 0.10
-Nodes (24): bt, BT(), Ci(), CR(), g0(), H5(), hd(), J (+16 more)
+Cohesion: 0.20
+Nodes (11): Au(), av(), e9(), Eg(), IB(), jw(), oA(), Ro() (+3 more)
 
 ### Community 46 - "Dc"
-Cohesion: 0.07
-Nodes (40): St, _1(), a1(), AP(), aw(), Bp(), C(), Dc() (+32 more)
+Cohesion: 0.14
+Nodes (21): _1(), a1(), AP(), Bp(), Dc(), dy(), gP(), hs() (+13 more)
 
 ### Community 47 - "td"
-Cohesion: 0.18
-Nodes (18): Ay(), cl(), Dt(), dw(), hh(), jf(), jy(), KH() (+10 more)
+Cohesion: 0.20
+Nodes (15): ClinicianNoteCard(), FlipTestPanel(), inferDiseaseKey(), LungXrayPage(), FindingPanel(), formatFileSize(), getBarColor(), getRiskColor() (+7 more)
 
 ### Community 48 - "gs"
-Cohesion: 0.28
-Nodes (9): Fc(), gs(), lo(), Lt(), lw(), nw(), Uc(), X1() (+1 more)
+Cohesion: 0.16
+Nodes (17): _(), _(), C(), p, S(), b(), I6(), j6() (+9 more)
 
 ### Community 49 - "p_"
-Cohesion: 0.08
-Nodes (27): Two-tone dark gradient background + left cyan stripe., slide_bg(), At(), Be, Dt(), Ee(), es(), getUri() (+19 more)
+Cohesion: 0.11
+Nodes (23): m, Be, Dt(), Ee(), fe(), fo(), gn(), ln() (+15 more)
 
 ### Community 50 - "de"
-Cohesion: 0.18
-Nodes (14): Bn(), de(), hF(), Jx(), ko(), nn(), Oo(), pf() (+6 more)
+Cohesion: 0.29
+Nodes (11): _build_region(), _extract_blobs_scipy(), extract_focus_regions(), _extract_grid_numpy(), _location_label(), ndarray, Explainability utilities: focus-region extraction and occlusion masking from Gra, Extract the top-k focus regions from a Grad-CAM activation map.      Args: (+3 more)
 
 ### Community 51 - "inference.py"
-Cohesion: 0.26
-Nodes (15): certainty_label(), clinical_suggestion(), find_best_gradcam_layer(), generate_ensemble_gradcam_heatmap(), generate_fallback_heatmap(), generate_gradcam_heatmap(), generate_yolo_gradcam_heatmap(), get_yolo_model() (+7 more)
+Cohesion: 0.24
+Nodes (16): certainty_label(), clinical_suggestion(), find_best_gradcam_layer(), generate_ensemble_gradcam_heatmap(), generate_fallback_heatmap(), generate_gradcam_heatmap(), generate_yolo_gradcam_heatmap(), get_yolo_model() (+8 more)
 
 ### Community 52 - "build_professional.py"
-Cohesion: 0.18
-Nodes (15): add_image(), bullet_lines(), card(), card_with_title(), header_area(), kpi_box(), multi_line_txt(), Rounded rectangle card. (+7 more)
+Cohesion: 0.15
+Nodes (17): add_image(), bullet_lines(), card(), card_with_title(), header_area(), kpi_box(), multi_line_txt(), Rounded rectangle card. (+9 more)
 
 ### Community 53 - "Slide-by-Slide Content & Speaker Notes Outline"
 Cohesion: 0.12
 Nodes (16): BioLens & HemaFusion — Capstone Project Defense Presentation, Slide 10: System Architecture & Used Technology Stack, Slide 11: Experimental Results — Quantitative Performance Evaluation, Slide 12: BioLens Clinical Platform — Interface & Patient Workflow, Slide 13: Conclusion & Future Works — The Road Ahead, Slide 14: Key Academic References, Slide 1: Title & Author Metadata, Slide 2: Introduction — The Global Hematologic Disease Burden (+8 more)
 
 ### Community 54 - "xo"
-Cohesion: 0.20
-Nodes (11): Au(), av(), e9(), Eg(), IB(), jw(), oA(), Ro() (+3 more)
+Cohesion: 0.18
+Nodes (18): aw(), Ba(), Dn(), e1(), Ee(), ew(), Ft(), Jb() (+10 more)
 
 ### Community 55 - "w_"
-Cohesion: 0.16
-Nodes (19): vt, dd(), Fn(), fy(), gR(), ih(), Ju(), k_() (+11 more)
+Cohesion: 0.07
+Nodes (62): dn(), Gt(), ke(), Xt(), Ah(), Ai(), An(), As() (+54 more)
 
 ### Community 56 - "Sr"
 Cohesion: 0.33
 Nodes (6): b0(), bF(), kU(), w0(), wF(), xF()
 
 ### Community 57 - ".delete"
-Cohesion: 0.16
-Nodes (13): BC(), cB(), Ey(), fA(), fB(), gg(), lI(), MC() (+5 more)
+Cohesion: 0.21
+Nodes (10): BC(), fA(), fB(), gg(), ja(), lI(), oC(), R0() (+2 more)
 
 ### Community 58 - "Ee"
-Cohesion: 0.14
-Nodes (22): di(), e1(), Ee(), ew(), Ft(), Jb(), Jn(), Jt() (+14 more)
+Cohesion: 0.08
+Nodes (30): bt, rs, a5(), Ao(), CR(), g0(), G5(), H5() (+22 more)
 
 ### Community 59 - "config.py"
-Cohesion: 0.14
-Nodes (14): admin_summary(), Session, background_sync_batch(), background_sync_single(), Uploads files to Cloudinary in background and updates DB with permanent cloud UR, Uploads batch of comprehensive panel files to Cloudinary in background thread po, Settings, Prediction (+6 more)
+Cohesion: 0.28
+Nodes (12): bx(), cx(), lx(), createRng(), drawAnemiaSmear(), drawChestXray(), drawLeukemiaSmear(), drawMalariaSmear() (+4 more)
 
 ### Community 60 - "iS"
-Cohesion: 0.10
-Nodes (24): __(), jo(), Af(), c8(), dB(), e0, Ef(), Gb() (+16 more)
+Cohesion: 0.15
+Nodes (12): k, qr, BT(), hd(), lv(), p_(), qt, W7() (+4 more)
 
 ### Community 61 - "rw"
 Cohesion: 0.40
-Nodes (6): d7(), f7(), Gi(), h7(), V7(), Vo()
+Nodes (5): d7(), f7(), Gi(), h7(), V7()
 
 ### Community 62 - "VP"
-Cohesion: 0.16
-Nodes (18): An(), b1(), cw(), d1(), fw(), H1(), HP(), iw() (+10 more)
+Cohesion: 0.11
+Nodes (20): _5(), en(), Fc(), gs(), J1(), lo(), Lt(), lw() (+12 more)
 
 ### Community 63 - "u2"
 Cohesion: 0.14
 Nodes (4): o2(), Ol(), Qc(), u2
 
 ### Community 64 - "Du"
-Cohesion: 0.40
-Nodes (5): d_(), Du(), iu(), k7(), pU()
+Cohesion: 0.15
+Nodes (14): C(), Fp(), g1(), g6(), Io(), K6(), m6(), o1() (+6 more)
 
 ### Community 65 - "rgb"
-Cohesion: 0.22
-Nodes (9): displayable(), eB(), hg(), of(), Og(), pg(), rgb(), Sg() (+1 more)
+Cohesion: 0.17
+Nodes (13): clamp(), displayable(), eB(), Eu(), formatHsl(), hg(), of(), Og() (+5 more)
 
 ### Community 66 - "je"
-Cohesion: 0.17
-Nodes (15): Base, analyze_comprehensive(), analyze_image(), get_admin_summary(), get_history(), get_prediction_report(), predict_legacy(), Prediction (+7 more)
+Cohesion: 0.18
+Nodes (10): b7(), g7(), ie(), m7(), MC(), me(), oB(), Qe() (+2 more)
 
 ### Community 68 - "kw"
-Cohesion: 0.12
-Nodes (12): m, accessor(), ao(), as, delete(), lo(), no(), normalize() (+4 more)
+Cohesion: 0.24
+Nodes (6): Do(), getSetCookie(), Mo, uo(), E, A
 
 ### Community 69 - "pe"
-Cohesion: 0.20
-Nodes (6): Bo, Er(), gn(), It(), k8(), Ps()
+Cohesion: 0.22
+Nodes (5): Bo, Er(), It(), k8(), Ps()
 
 ### Community 70 - "r5"
 Cohesion: 0.20
@@ -386,32 +391,32 @@ Cohesion: 0.20
 Nodes (9): Capstone Defense Presentation: BioLens & HemaFusion, GAMMA.APP MASTER PROMPT SUITE, PART 1: MAIN PROMPT FOR FIRST 10 CARDS (SLIDES 1 – 10), PART 2: INDIVIDUAL PROMPTS FOR REMAINING SLIDES (SLIDES 11 – 14), PROMPT FOR SLIDE 11: Experimental Results & Quantitative Evaluation, PROMPT FOR SLIDE 12: BioLens Clinical Platform UI & Workflow, PROMPT FOR SLIDE 13: Conclusion & Future Works Roadmap, PROMPT FOR SLIDE 14: Academic References & Defense Q&A (+1 more)
 
 ### Community 73 - "y"
-Cohesion: 0.30
-Nodes (12): an(), io(), al(), Cf(), ch(), gw(), K1(), QW() (+4 more)
+Cohesion: 0.32
+Nodes (10): DEFAULT_URL, getApiBaseUrl(), getLocalCandidates(), isLocalAddress(), isNativeApp(), isRunningLocally(), probeServerHealth(), resolveActiveApiBaseUrl() (+2 more)
 
 ### Community 74 - "fR"
 Cohesion: 0.22
 Nodes (9): a0(), dR(), fR(), hR(), pR(), q0(), sc(), UR() (+1 more)
 
 ### Community 75 - "C"
-Cohesion: 0.24
-Nodes (12): bw(), Cy(), en(), gh(), Gu(), mu(), pB(), Qn() (+4 more)
+Cohesion: 0.20
+Nodes (10): go(), b6, cp(), G_(), Go(), k_(), mp(), rv() (+2 more)
 
 ### Community 76 - "mo"
-Cohesion: 0.25
-Nodes (11): _apply_history_filters(), export_predictions_csv(), format_db_url(), get_patient_history_by_phone(), get_prediction_detail(), get_prediction_history(), Session, Get prediction history, optionally filtered by user_id, phone_number, disease_fi (+3 more)
+Cohesion: 0.10
+Nodes (45): analyze_comprehensive(), analyze_image(), _apply_history_filters(), _attach_clinician_note(), background_sync_batch(), background_sync_single(), clinical_suggestion(), _compute_verification_hash() (+37 more)
 
 ### Community 77 - "x6"
 Cohesion: 0.25
 Nodes (8): _6(), A6(), k0(), O6(), P6(), q6(), S6(), x6()
 
 ### Community 78 - "vs"
-Cohesion: 0.36
-Nodes (8): Bi(), cU(), i4(), Ii(), n4(), r4(), So(), vs()
+Cohesion: 0.17
+Nodes (16): api, FALLBACK_COLORS, getSliceColor(), PredictionSummaryChart(), buildLocalSuggestions(), RagChatPanel(), DISEASE_OPTIONS, RagKnowledgeManager() (+8 more)
 
 ### Community 79 - "cz"
-Cohesion: 0.25
-Nodes (9): _o(), cz(), dz(), fz(), hz(), kz(), pz(), qd() (+1 more)
+Cohesion: 0.17
+Nodes (13): _o(), cz(), dz(), fz(), Gv(), hz(), kz(), Ll() (+5 more)
 
 ### Community 80 - "build_deck.py"
 Cohesion: 0.38
@@ -422,24 +427,24 @@ Cohesion: 0.25
 Nodes (9): cn, eo(), qo(), Ro(), un(), vo(), Wt(), O3() (+1 more)
 
 ### Community 82 - "i9"
-Cohesion: 0.29
-Nodes (7): rs, i9(), n9(), r9(), Rb(), t9(), zo()
+Cohesion: 0.33
+Nodes (7): E6(), F3(), lg(), mo(), T6(), U3(), W3()
 
 ### Community 83 - "_3"
-Cohesion: 0.29
-Nodes (7): _3(), A3(), C3(), E3(), k3(), P3(), rg()
+Cohesion: 0.40
+Nodes (5): _3(), A3(), E3(), P3(), rg()
 
 ### Community 84 - "b"
-Cohesion: 0.10
-Nodes (35): _(), _(), C(), p, S(), bs(), cs(), J (+27 more)
+Cohesion: 0.21
+Nodes (16): cs(), J, _s(), wi(), Wo, ae(), D(), fe() (+8 more)
 
 ### Community 85 - "z2"
 Cohesion: 0.33
 Nodes (7): B2(), co(), dm(), F2(), Pl(), pm(), z2()
 
 ### Community 86 - "mo"
-Cohesion: 0.22
-Nodes (9): Do(), Mo, E6(), F3(), lg(), mo(), T6(), U3() (+1 more)
+Cohesion: 0.33
+Nodes (7): throwIfRequested(), ve(), yo(), C3(), k3(), Qo, Yo
 
 ### Community 88 - "generate_deck_full.py"
 Cohesion: 0.38
@@ -450,12 +455,12 @@ Cohesion: 0.29
 Nodes (7): 4.1 Model Architecture, 4.2 Model Registry System, 4.3 Model Loading & Caching, 4.4 Weighted Ensemble Inference, 4.5 Grad-CAM (Gradient-weighted Class Activation Mapping), 4.6 Confidence & Risk Assessment, 4. Machine Learning Pipeline
 
 ### Community 91 - "xr"
-Cohesion: 0.38
-Nodes (7): clinical_suggestion(), delete_temp_file(), download_combined_report(), download_report(), Re-generate and serve the combined PDF for a Comprehensive Blood Panel session., reconstruct_prediction_result(), BackgroundTasks
+Cohesion: 0.29
+Nodes (8): es(), a8(), ES(), Ni, ow(), ph(), t8(), u8()
 
 ### Community 92 - "O_"
-Cohesion: 0.40
-Nodes (6): Ez(), g9(), l1(), O_(), u1(), Ui()
+Cohesion: 0.10
+Nodes (20): ts(), $4(), Af(), c8(), dB(), e0, HL(), mg (+12 more)
 
 ### Community 93 - "14. Key Technical Highlights"
 Cohesion: 0.33
@@ -470,36 +475,32 @@ Cohesion: 0.60
 Nodes (3): ExampleInstrumentedTest, Test, RunWith
 
 ### Community 96 - "a5"
-Cohesion: 0.50
-Nodes (5): a5(), Ao(), G5(), k5(), o5()
+Cohesion: 0.09
+Nodes (29): kr(), ur(), Ag(), Bi(), bS(), cB(), cU(), cv() (+21 more)
 
 ### Community 97 - "WO"
-Cohesion: 0.40
-Nodes (5): a7(), e7(), JH(), Vc(), WO()
+Cohesion: 0.33
+Nodes (9): ss(), bw(), gh(), mu(), pB(), QP(), Ss(), t7() (+1 more)
 
 ### Community 98 - "Os"
-Cohesion: 0.16
-Nodes (15): Ah(), As(), ed(), Fi(), gl(), hw(), Hy(), mA() (+7 more)
+Cohesion: 0.33
+Nodes (6): chat_explain(), ChatExplainRequest, Session, rag_suggestions(), RAG-based clinical Q&A endpoint.     Grounds answers in BioLens's curated WHO/CD, Return context-aware quick-question suggestions for a prediction.
 
 ### Community 99 - "f9"
 Cohesion: 0.60
 Nodes (5): Bo(), c9(), f9(), l9(), s9()
-
-### Community 101 - "W"
-Cohesion: 0.40
-Nodes (5): throwIfRequested(), ve(), yo(), Qo, Yo
 
 ### Community 102 - "MASTER PROMPT FOR MANUS AI: CAPSTONE PRESENTATION GENERATION"
 Cohesion: 0.50
 Nodes (3): [COPY AND PASTE THE ENTIRE PROMPT BELOW DIRECTLY INTO MANUS AI], MASTER PROMPT FOR MANUS AI: CAPSTONE PRESENTATION GENERATION, Project: BioLens & HemaFusion — Intelligent Microscopic Blood Cell Diagnosis & Staging System
 
 ### Community 103 - "t7"
-Cohesion: 0.50
-Nodes (4): ss(), n7(), r7(), t7()
+Cohesion: 0.08
+Nodes (34): Po(), to, bd(), bg(), Ci(), ck(), d0(), dg() (+26 more)
 
 ### Community 104 - "ld"
-Cohesion: 0.50
-Nodes (4): hx, id(), ki(), ld()
+Cohesion: 0.40
+Nodes (5): a7(), e7(), JH(), Vc(), WO()
 
 ### Community 106 - "12. Deployment Architecture"
 Cohesion: 0.50
@@ -526,65 +527,49 @@ Cohesion: 0.67
 Nodes (3): 9.1 Cloudinary (Media Storage), 9.2 Supabase PostgreSQL, 9. Cloud Services Integration
 
 ### Community 123 - "oy"
-Cohesion: 0.40
-Nodes (5): _5(), oP(), oy(), P5(), uo()
+Cohesion: 0.60
+Nodes (5): i4(), Ii(), n4(), r4(), vs()
 
 ### Community 124 - "oB"
-Cohesion: 0.40
-Nodes (5): b7(), g7(), m7(), oB(), y7()
+Cohesion: 0.50
+Nodes (4): hx, id(), ki(), ld()
 
 ### Community 125 - "JL"
 Cohesion: 0.40
 Nodes (5): D3(), JL(), L3(), R3(), ug()
 
 ### Community 126 - "h9"
-Cohesion: 0.50
-Nodes (4): is, h9(), v9(), y9()
+Cohesion: 0.67
+Nodes (3): UploadFile, rag_ingest_document(), Upload a custom clinical guideline (.pdf, .txt, or .md) to extend the RAG     kn
 
 ### Community 127 - "clamp"
-Cohesion: 0.67
-Nodes (4): clamp(), Eu(), formatHsl(), Tg()
-
-### Community 128 - "F0"
-Cohesion: 0.67
-Nodes (3): bU(), F0(), z0()
-
-### Community 129 - "d6"
-Cohesion: 0.67
-Nodes (3): d6, L6(), R6()
+Cohesion: 0.36
+Nodes (8): generate_clinician_note(), generate_clinician_note_with_source(), Clinician-style natural language verdict generation.  Primary path: Google Gemin, Generate a short 3-line clinician-style explanation for a prediction.     Return, Backward-compatible helper returning only the clinician note string., _recommended_test(), _region_label(), _template_note()
 
 ### Community 130 - "lU"
-Cohesion: 0.67
-Nodes (3): Do(), lU(), sU()
-
-### Community 131 - "Gz"
-Cohesion: 0.67
-Nodes (3): Gz(), qz(), Xz()
-
-### Community 134 - "RegistryModelLoader"
-Cohesion: 0.21
-Nodes (5): DummyBranch, FullEnsembleModel, get_blood_ensemble_model(), TrueMultiNet5, RegistryModelLoader
-
-### Community 135 - "image_validation.py"
 Cohesion: 0.24
-Nodes (14): ke(), $4(), Ai(), ht(), ir(), lA(), Lr(), mi() (+6 more)
+Nodes (10): Jn(), Kn(), ne(), nr(), St, Vn(), pa(), Qv() (+2 more)
+
+### Community 150 - "Ct"
+Cohesion: 0.06
+Nodes (38): __(), is, $9(), Aj(), az(), bM(), Ct(), d9() (+30 more)
 
 ## Knowledge Gaps
-- **190 isolated node(s):** `recordToolUse.sh script`, `ue`, `Zt`, `Ae`, `Y` (+185 more)
+- **196 isolated node(s):** `ALLOWED_ROUTER_AGENTS`, `sendTelemetry.sh script`, `recordToolUse.sh script`, `ue`, `Zt` (+191 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `f` connect `P` to `Os`, `RegistryModelLoader`, `n`, `ws`, `so`, `inference.py`, `b`, `model_inference.py`?**
-  _High betweenness centrality (0.197) - this node is a cross-community bridge._
-- **Why does `t()` connect `t` to `Gz`, `client.js`, `image_validation.py`, `App.jsx`, `routers.py`, `mg`, `index-AMoUaITV.js`, `r`, `a`, `n`, `ws`, `r`, `i`, `so`, `.forEach`, `Ss`, `Dc`, `td`, `gs`, `p_`, `w_`, `.delete`, `Ee`, `iS`, `VP`, `Du`, `rgb`, `kw`, `pe`, `y`, `fR`, `C`, `x6`, `No`, `i9`, `_3`, `b`, `mo`, `O_`, `WO`, `Os`, `t7`, `oy`, `JL`, `h9`?**
-  _High betweenness centrality (0.142) - this node is a cross-community bridge._
-- **Why does `run_blood_ensemble_prediction()` connect `inference.py` to `P`, `RegistryModelLoader`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
-- **Are the 104 inferred relationships involving `t()` (e.g. with `_()` and `.clearAllCookies()`) actually correct?**
-  _`t()` has 104 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `f` connect `P` to `a5`, `Du`, `inference.py`, `kw`, `a`, `so`, `gs`, `inference.py`, `model_inference.py`?**
+  _High betweenness centrality (0.266) - this node is a cross-community bridge._
+- **Why does `run_occlusion_flip_test()` connect `inference.py` to `de`, `inference.py`, `mo`, `P`?**
+  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+- **Why does `t()` connect `Ct` to `_8`, `client.js`, `App.jsx`, `routers.py`, `mg`, `index-AMoUaITV.js`, `t`, `r`, `a`, `ws`, `i`, `so`, `.forEach`, `Dc`, `td`, `gs`, `p_`, `xo`, `w_`, `.delete`, `Ee`, `iS`, `VP`, `Du`, `rgb`, `kw`, `pe`, `y`, `fR`, `C`, `x6`, `vs`, `No`, `_3`, `b`, `xr`, `O_`, `a5`, `WO`, `t7`, `ld`, `JL`?**
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+- **Are the 107 inferred relationships involving `t()` (e.g. with `_()` and `.clearAllCookies()`) actually correct?**
+  _`t()` has 107 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 136 inferred relationships involving `r()` (e.g. with `_()` and `C()`) actually correct?**
   _`r()` has 136 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 118 inferred relationships involving `n()` (e.g. with `$9()` and `a1()`) actually correct?**

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useLanguage } from "../utils/i18n";
 
@@ -441,8 +442,11 @@ export default function RagChatPanel({
             )}
           </form>
 
-          <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--muted)", lineHeight: 1.4 }}>
-            Grounded in BioLens curated references (WHO, CDC, ASH, NCCN, ATS/IDSA). Screening support only.
+          <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--muted)", lineHeight: 1.4, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
+            <span>Grounded in BioLens curated references (WHO, CDC, ASH, NCCN, ATS/IDSA). Screening support only.</span>
+            <Link to="/models#rag-kb" style={{ color: "var(--primary, #0891b2)", fontWeight: 600, textDecoration: "none" }}>
+              + Upload Guideline PDF
+            </Link>
           </p>
         </div>
       )}

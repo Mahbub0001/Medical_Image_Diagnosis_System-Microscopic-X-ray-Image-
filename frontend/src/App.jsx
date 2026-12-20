@@ -10,6 +10,7 @@ const UploadPage = lazy(() => import("./pages/UploadPage"));
 const LungXrayPage = lazy(() => import("./pages/LungXrayPage"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const ModelInfoPage = lazy(() => import("./pages/ModelInfoPage"));
+const VerifyReportPage = lazy(() => import("./pages/VerifyReportPage"));
 
 function PageFallback() {
   const { t } = useLanguage();
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="/lung" element={<LungXrayPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/models" element={<ModelInfoPage />} />
+            <Route path="/verify/:predictionId" element={<VerifyReportPage />} />
           </Routes>
         </Suspense>
       </AppLayout>

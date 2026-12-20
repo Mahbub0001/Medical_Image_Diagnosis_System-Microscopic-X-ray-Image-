@@ -1,5 +1,6 @@
 from pathlib import Path
 import uuid
+import hashlib
 import gc
 import re
 import json
@@ -827,6 +828,77 @@ def get_prediction_detail(prediction_id: int, db: Session = Depends(get_db)):
         "heatmap_url": format_db_url(pred.heatmap_path, "/static/heatmaps/"),
     }
 
+def _mask_name(name: str) -> str:
+    parts = [p for p in str(name or "User").strip().split() if p]
+    if not parts:
+        return "U***"
+    masked = []
+    for p in parts:
+        if len(p) <= 1:
+            masked.append(p)
+        else:
+            masked.append(p[0] + "*" * min(4, len(p) - 1))
+    return " ".join(masked)
+
+
+def _mask_phone(phone: str) -> str:
+    s = str(phone or "").strip()
+    if not s or s.upper() == "N/A":
+        return "N/A"
+    if len(s) <= 4:
+        return "****"
+    return f"{s[:3]}{'*' * max(3, len(s) - 6)}{s[-3:]}"
+
+
+def _compute_verification_hash(pred: Prediction) -> str:
+    created_iso = pred.created_at.isoformat() if pred.created_at else ""
+    payload = (
+        f"{pred.id}|{pred.predicted_disease}|{pred.predicted_class}|"
+        f"{float(pred.confidence or 0.0):.6f}|{pred.risk_level}|{created_iso}|"
+        f"{pred.patient_name or ''}"
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+@router.get("/verify/{prediction_id}")
+def verify_prediction_report(prediction_id: int, db: Session = Depends(get_db)):
+    """
+    Public tamper-evident verification endpoint for QR-coded BioLens PDF reports.
+    Returns masked patient identity, prediction summary, Grad-CAM reference,
+    and deterministic SHA-256 verification hash.
+    """
+    pred = db.query(Prediction).filter(Prediction.id == prediction_id).first()
+    if not pred:
+        raise HTTPException(status_code=404, detail="Report ID not found or invalid.")
+
+    p_name, p_phone = _extract_patient_fields(pred)
+    reconstructed = reconstruct_prediction_result(pred)
+    full_hash = _compute_verification_hash(pred)
+    short_hash = full_hash[:16].upper()
+
+    return {
+        "verified": True,
+        "prediction_id": pred.id,
+        "report_id": f"BL-{pred.id:06d}",
+        "verification_hash": full_hash,
+        "short_hash": short_hash,
+        "masked_patient_name": _mask_name(p_name),
+        "masked_phone": _mask_phone(p_phone),
+        "predicted_disease": pred.predicted_disease,
+        "predicted_class": pred.predicted_class,
+        "confidence": float(pred.confidence or 0.0),
+        "certainty": pred.certainty,
+        "risk_level": pred.risk_level,
+        "created_at": pred.created_at.isoformat() if pred.created_at else None,
+        "heatmap_url": format_db_url(pred.heatmap_path, "/static/heatmaps/"),
+        "report_url": format_db_url(pred.report_path, "/static/reports/"),
+        "focus_regions": reconstructed.get("focus_regions", []),
+        "clinician_note": reconstructed.get("clinician_note"),
+        "clinician_note_source": reconstructed.get("clinician_note_source"),
+        "suggestion": reconstructed.get("suggestion"),
+    }
+
+
 @router.get("/patient/{phone_number}")
 def get_patient_history_by_phone(phone_number: str, db: Session = Depends(get_db)):
     """Get all past prediction records for a specific patient phone number"""
@@ -842,6 +914,17 @@ def get_patient_history_by_phone(phone_number: str, db: Session = Depends(get_db
         if not pred.patient_name and pred.notes and "Patient: " in pred.notes:
             p_name = pred.notes.split("Patient: ")[1].split(" |")[0]
 
+        focus_regions = []
+        clinician_note = None
+        if getattr(pred, "probabilities_json", None):
+            try:
+                parsed = json.loads(pred.probabilities_json)
+                if isinstance(parsed, dict):
+                    focus_regions = parsed.get("focus_regions") or []
+                    clinician_note = parsed.get("clinician_note")
+            except Exception:
+                pass
+
         result.append({
             "id": pred.id,
             "patient_name": p_name,
@@ -849,7 +932,10 @@ def get_patient_history_by_phone(phone_number: str, db: Session = Depends(get_db
             "predicted_disease": pred.predicted_disease,
             "predicted_class": pred.predicted_class,
             "confidence": pred.confidence,
+            "certainty": pred.certainty,
             "risk_level": pred.risk_level,
+            "focus_regions": focus_regions,
+            "clinician_note": clinician_note,
             "created_at": pred.created_at.isoformat() if pred.created_at else None,
             "report_url": format_db_url(pred.report_path, "/static/reports/"),
             "heatmap_url": format_db_url(pred.heatmap_path, "/static/heatmaps/"),

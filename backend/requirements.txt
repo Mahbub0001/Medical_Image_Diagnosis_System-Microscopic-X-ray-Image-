@@ -13,6 +13,7 @@ psycopg2-binary
 cloudinary
 email-validator
 reportlab
+pypdf
 httpx
 timm==0.9.12
 torch>=2.0.0

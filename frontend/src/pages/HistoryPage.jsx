@@ -43,6 +43,8 @@ export default function HistoryPage() {
   const [timelineRecords, setTimelineRecords] = useState([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
+  const [compareIds, setCompareIds] = useState([]);
+  const [showCompare, setShowCompare] = useState(false);
 
   useEffect(() => {
     fetchPredictions();
@@ -56,7 +58,54 @@ export default function HistoryPage() {
     setTimelinePhone(null);
     setTimelineRecords([]);
     setTimelineError("");
+    setCompareIds([]);
+    setShowCompare(false);
   }, []);
+
+  const toggleCompareRecord = (id) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) {
+        const next = prev.filter((x) => x !== id);
+        if (next.length < 2) setShowCompare(false);
+        return next;
+      }
+      if (prev.length >= 2) {
+        return [prev[1], id];
+      }
+      return [...prev, id];
+    });
+  };
+
+  const comparedPair = useMemo(() => {
+    if (compareIds.length !== 2) return null;
+    const found = timelineRecords.filter((r) => compareIds.includes(r.id));
+    if (found.length !== 2) return null;
+    found.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+    const [before, after] = found;
+    const riskRank = (lvl) => {
+      const r = String(lvl || "").toLowerCase();
+      if (r.includes("high")) return 3;
+      if (r.includes("mod")) return 2;
+      if (r.includes("review")) return 1;
+      return 0;
+    };
+    const beforeRank = riskRank(before.risk_level);
+    const afterRank = riskRank(after.risk_level);
+    const confDelta = ((after.confidence || 0) - (before.confidence || 0)) * 100;
+    const daysDiff =
+      before.created_at && after.created_at
+        ? Math.max(
+            0,
+            Math.round(
+              (new Date(after.created_at).getTime() - new Date(before.created_at).getTime()) /
+                (1000 * 60 * 60 * 24)
+            )
+          )
+        : null;
+    const riskTrend =
+      afterRank < beforeRank ? "improved" : afterRank > beforeRank ? "worsened" : "unchanged";
+    return { before, after, confDelta, daysDiff, riskTrend };
+  }, [compareIds, timelineRecords]);
 
   useEffect(() => {
     if (!timelinePhone) return;
@@ -87,6 +136,8 @@ export default function HistoryPage() {
     setTimelinePatientName(name || "Patient");
     setTimelineRecords([]);
     setTimelineError("");
+    setCompareIds([]);
+    setShowCompare(false);
     setTimelineLoading(true);
     try {
       const res = await api.get(`/predict/patient/${encodeURIComponent(phone)}`);
@@ -430,6 +481,19 @@ export default function HistoryPage() {
                                 {t("history.viewReport", "Report")}
                               </a>
                             )}
+                            <Link
+                              to={`/verify/${item.id}`}
+                              className="action-pill-btn"
+                              style={{
+                                background: "rgba(139, 92, 246, 0.12)",
+                                color: "#7c3aed",
+                                border: "1px solid rgba(139, 92, 246, 0.28)",
+                                textDecoration: "none",
+                              }}
+                              title="Open public QR verification certificate"
+                            >
+                              Verify
+                            </Link>
                           </div>
                         </td>
                       </tr>
@@ -563,19 +627,248 @@ export default function HistoryPage() {
                   </ResponsiveContainer>
                 </div>
 
-                <div className="recent-list">
-                  {timelineRecords.map((rec) => (
-                    <div key={rec.id} className="inset-panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-                      <div>
-                        <div style={{ fontWeight: 700, color: "var(--heading)", fontSize: "0.92rem" }}>
-                          {rec.predicted_disease} — {rec.predicted_class}
+                {/* Side-by-Side Follow-Up Comparison Controls */}
+                {timelineRecords.length >= 2 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                      padding: "10px 14px",
+                      borderRadius: "10px",
+                      border: "1px solid rgba(8, 145, 178, 0.3)",
+                      background: "rgba(8, 145, 178, 0.08)",
+                    }}
+                  >
+                    <div style={{ fontSize: "0.82rem", color: "var(--heading)" }}>
+                      <strong>Follow-Up Comparison:</strong> Select any 2 scans below to compare Before vs After side-by-side.{" "}
+                      <span style={{ color: "var(--muted)" }}>({compareIds.length}/2 selected)</span>
+                    </div>
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      {compareIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCompareIds([]);
+                            setShowCompare(false);
+                          }}
+                          className="secondary-btn secondary-btn--sm"
+                        >
+                          Reset
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={compareIds.length !== 2}
+                        onClick={() => setShowCompare((v) => !v)}
+                        className="primary-btn"
+                        style={{
+                          padding: "6px 12px",
+                          minHeight: "34px",
+                          fontSize: "0.8rem",
+                          opacity: compareIds.length === 2 ? 1 : 0.55,
+                        }}
+                      >
+                        {showCompare ? "Hide Comparison" : "Compare Selected (2)"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Side-by-Side Before vs After Panel */}
+                {showCompare && comparedPair && (
+                  <div
+                    className="inset-panel"
+                    style={{ padding: "14px", display: "grid", gap: "12px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        paddingBottom: "10px",
+                        borderBottom: "1px solid var(--border)",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: "0.94rem", color: "var(--heading)" }}>
+                          Before vs After Comparison
+                        </strong>
+                        {comparedPair.daysDiff !== null && (
+                          <span style={{ fontSize: "0.76rem", color: "var(--muted)" }}>
+                            ({comparedPair.daysDiff === 0 ? "Same day" : `${comparedPair.daysDiff} day${comparedPair.daysDiff === 1 ? "" : "s"} apart`})
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                        <span
+                          style={{
+                            padding: "3px 9px",
+                            borderRadius: "999px",
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            background:
+                              comparedPair.riskTrend === "improved"
+                                ? "rgba(5, 150, 105, 0.14)"
+                                : comparedPair.riskTrend === "worsened"
+                                ? "rgba(220, 38, 38, 0.14)"
+                                : "rgba(100, 116, 139, 0.16)",
+                            color:
+                              comparedPair.riskTrend === "improved"
+                                ? "#059669"
+                                : comparedPair.riskTrend === "worsened"
+                                ? "#dc2626"
+                                : "var(--heading)",
+                          }}
+                        >
+                          Risk: {comparedPair.riskTrend === "improved" ? "Improved" : comparedPair.riskTrend === "worsened" ? "Escalated" : "Unchanged"}
+                        </span>
+                        <span
+                          style={{
+                            padding: "3px 9px",
+                            borderRadius: "999px",
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            background: "rgba(8, 145, 178, 0.14)",
+                            color: "#0891b2",
+                          }}
+                        >
+                          Δ Confidence: {comparedPair.confDelta >= 0 ? "+" : ""}{comparedPair.confDelta.toFixed(1)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                        gap: "12px",
+                      }}
+                    >
+                      {[
+                        { tag: "BEFORE · BASELINE", rec: comparedPair.before, accent: "#64748b" },
+                        { tag: "AFTER · FOLLOW-UP", rec: comparedPair.after, accent: "#0891b2" },
+                      ].map(({ tag, rec, accent }) => (
+                        <div
+                          key={rec.id}
+                          style={{
+                            padding: "12px",
+                            borderRadius: "10px",
+                            border: `1px solid ${accent}55`,
+                            borderTop: `3px solid ${accent}`,
+                            background: "var(--card-solid)",
+                            display: "grid",
+                            gap: "8px",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.04em", color: accent }}>
+                              {tag}
+                            </span>
+                            <span className={getRiskBadgeClass(rec.risk_level)}>{rec.risk_level}</span>
+                          </div>
+                          <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "var(--heading)" }}>
+                            {rec.predicted_disease} — {rec.predicted_class}
+                          </div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                            {formatDate(rec.created_at)}
+                          </div>
+                          <div>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", marginBottom: "4px" }}>
+                              <span>Confidence {rec.certainty ? `(${rec.certainty})` : ""}</span>
+                              <strong>{formatConfidence(rec.confidence)}</strong>
+                            </div>
+                            <div style={{ height: "7px", background: "var(--border)", borderRadius: "999px", overflow: "hidden" }}>
+                              <div
+                                style={{
+                                  height: "100%",
+                                  width: `${Math.min(100, Math.max(0, (rec.confidence || 0) * 100))}%`,
+                                  background: accent,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          {rec.heatmap_url ? (
+                            <img
+                              src={resolveServerUrl(rec.heatmap_url)}
+                              alt={`${tag} Grad-CAM`}
+                              style={{
+                                width: "100%",
+                                borderRadius: "8px",
+                                border: "1px solid var(--border)",
+                                background: "#090e17",
+                              }}
+                            />
+                          ) : (
+                            <div style={{ fontSize: "0.76rem", color: "var(--muted)", padding: "12px 0", textAlign: "center" }}>
+                              No Grad-CAM stored
+                            </div>
+                          )}
+                          {Array.isArray(rec.focus_regions) && rec.focus_regions.length > 0 && (
+                            <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                              Top focus: {rec.focus_regions.slice(0, 2).map((r) => `${r.label || "region"} (${Math.round((r.score || 0) * 100)}%)`).join(", ")}
+                            </div>
+                          )}
                         </div>
-                        <div className="tabular-nums" style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "2px" }}>
-                          {formatDate(rec.created_at)} | {t("common.confidence", "Confidence")}: {formatConfidence(rec.confidence)}
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="recent-list">
+                  {timelineRecords.map((rec) => {
+                    const isSelected = compareIds.includes(rec.id);
+                    return (
+                    <div
+                      key={rec.id}
+                      className="inset-panel"
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "10px",
+                        border: isSelected ? "1.5px solid #0891b2" : undefined,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        {timelineRecords.length >= 2 && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleCompareRecord(rec.id)}
+                            aria-label={`Select record ${rec.id} for comparison`}
+                            style={{ width: "16px", height: "16px", accentColor: "#0891b2", cursor: "pointer" }}
+                          />
+                        )}
+                        <div>
+                          <div style={{ fontWeight: 700, color: "var(--heading)", fontSize: "0.92rem" }}>
+                            {rec.predicted_disease} — {rec.predicted_class}
+                          </div>
+                          <div className="tabular-nums" style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "2px" }}>
+                            {formatDate(rec.created_at)} | {t("common.confidence", "Confidence")}: {formatConfidence(rec.confidence)}
+                          </div>
                         </div>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span className={getRiskBadgeClass(rec.risk_level)}>{rec.risk_level}</span>
+                        <Link
+                          to={`/verify/${rec.id}`}
+                          onClick={closeTimeline}
+                          className="action-pill-btn"
+                          style={{
+                            background: "rgba(139, 92, 246, 0.12)",
+                            color: "#7c3aed",
+                            border: "1px solid rgba(139, 92, 246, 0.28)",
+                            textDecoration: "none",
+                          }}
+                        >
+                          Verify
+                        </Link>
                         {rec.report_url && (
                           <a
                             href={resolveServerUrl(rec.report_url)}
@@ -588,7 +881,8 @@ export default function HistoryPage() {
                         )}
                       </div>
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               </div>
             )}

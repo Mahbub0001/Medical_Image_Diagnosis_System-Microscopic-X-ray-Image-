@@ -14,10 +14,13 @@ Pipeline:
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 import re
 import threading
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -28,6 +31,7 @@ from ..ml.clinician_note import _get_api_key_candidates, GEMINI_ENDPOINT
 
 RAG_DIR = Path(__file__).resolve().parent
 KB_PATH = RAG_DIR / "knowledge_base.json"
+CUSTOM_KB_PATH = RAG_DIR / "custom_kb.json"
 CACHE_PATH = RAG_DIR / "index_cache.json"
 
 EMBEDDING_MODEL = "gemini-embedding-001"
@@ -82,13 +86,222 @@ def _normalize_rows(mat: np.ndarray) -> np.ndarray:
     return (mat / norms).astype(np.float32)
 
 
+def _load_custom_chunks() -> Tuple[List[Dict[str, Any]], bytes]:
+    if not CUSTOM_KB_PATH.exists():
+        return [], b"[]"
+    raw = CUSTOM_KB_PATH.read_bytes()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        return (data if isinstance(data, list) else []), raw
+    except Exception:
+        return [], b"[]"
+
+
 def load_knowledge_base() -> Tuple[List[Dict[str, Any]], str]:
-    raw = KB_PATH.read_bytes()
-    kb_hash = _compute_kb_hash(raw)
-    chunks = json.loads(raw.decode("utf-8"))
-    if not isinstance(chunks, list):
+    base_raw = KB_PATH.read_bytes()
+    base_chunks = json.loads(base_raw.decode("utf-8"))
+    if not isinstance(base_chunks, list):
         raise ValueError("knowledge_base.json must contain a list of chunks.")
-    return chunks, kb_hash
+
+    custom_chunks, custom_raw = _load_custom_chunks()
+    combined = base_chunks + custom_chunks
+    kb_hash = _compute_kb_hash(base_raw + b"||CUSTOM||" + custom_raw)
+    return combined, kb_hash
+
+
+def extract_text_from_upload(content: bytes, filename: str) -> str:
+    """Extract clean plain text from an uploaded PDF, TXT, or Markdown file."""
+    suffix = Path(filename or "").suffix.lower()
+    if suffix == ".pdf":
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:
+            raise ValueError("PDF parsing requires pypdf to be installed on the server.") from exc
+        reader = PdfReader(io.BytesIO(content))
+        pages_text: List[str] = []
+        for page in reader.pages:
+            try:
+                t = page.extract_text() or ""
+                if t.strip():
+                    pages_text.append(t)
+            except Exception:
+                continue
+        text = "\n\n".join(pages_text).strip()
+        if not text:
+            raise ValueError(
+                "No selectable text found in this PDF. Please upload a text-based PDF (not a scanned image) or a .txt/.md file."
+            )
+        return text
+    if suffix in (".txt", ".md"):
+        text = content.decode("utf-8", errors="ignore").strip()
+        if not text:
+            raise ValueError("The uploaded file is empty.")
+        return text
+    raise ValueError("Unsupported file type. Please upload a .pdf, .txt, or .md guideline document.")
+
+
+def chunk_text(text: str, max_chars: int = 900, overlap: int = 150) -> List[str]:
+    """Split document text into overlapping chunks respecting paragraph/sentence boundaries."""
+    cleaned = re.sub(r"[ \t]+", " ", text or "")
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    if not cleaned:
+        return []
+    if len(cleaned) <= max_chars:
+        return [cleaned]
+
+    chunks: List[str] = []
+    start = 0
+    n = len(cleaned)
+    while start < n:
+        end = min(n, start + max_chars)
+        if end < n:
+            # Prefer breaking at paragraph, then sentence, then whitespace
+            split_at = cleaned.rfind("\n\n", start + max_chars // 2, end)
+            if split_at == -1:
+                split_at = cleaned.rfind(". ", start + max_chars // 2, end)
+                if split_at != -1:
+                    split_at += 1
+            if split_at == -1:
+                split_at = cleaned.rfind(" ", start + max_chars // 2, end)
+            if split_at != -1 and split_at > start:
+                end = split_at
+        piece = cleaned[start:end].strip()
+        if piece:
+            chunks.append(piece)
+        if end >= n:
+            break
+        start = max(end - overlap, start + 1)
+    return chunks
+
+
+def ingest_custom_document(
+    content: bytes,
+    filename: str,
+    title: str = "",
+    disease: str = "General",
+    source_url: str = "",
+) -> Dict[str, Any]:
+    """
+    Parse an uploaded clinical guideline (.pdf/.txt/.md), chunk it, save to
+    custom_kb.json, and rebuild the hybrid vector index immediately.
+    """
+    text = extract_text_from_upload(content, filename)
+    pieces = chunk_text(text, max_chars=900, overlap=150)
+    if not pieces:
+        raise ValueError("Could not extract any usable text chunks from this document.")
+    # Cap per-document chunks so a giant book doesn't blow embedding quota
+    pieces = pieces[:60]
+
+    doc_id = f"doc_{uuid.uuid4().hex[:10]}"
+    clean_title = (title or Path(filename).stem).strip() or "Custom Guideline"
+    clean_disease = (disease or "General").strip() or "General"
+    uploaded_at = datetime.now(timezone.utc).isoformat()
+
+    new_chunks: List[Dict[str, Any]] = []
+    for idx, piece in enumerate(pieces, start=1):
+        new_chunks.append(
+            {
+                "id": f"{doc_id}_c{idx:02d}",
+                "doc_id": doc_id,
+                "custom": True,
+                "filename": filename,
+                "doc_title": clean_title,
+                "uploaded_at": uploaded_at,
+                "disease": clean_disease,
+                "topic": f"{clean_title} (Part {idx}/{len(pieces)})",
+                "source": f"{clean_title} [Custom Guideline]",
+                "source_url": (source_url or "").strip(),
+                "text": piece,
+            }
+        )
+
+    with _lock:
+        existing, _ = _load_custom_chunks()
+        updated = existing + new_chunks
+        CUSTOM_KB_PATH.write_text(
+            json.dumps(updated, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    # Rebuild vector cache immediately so the next chat question retrieves it
+    all_chunks, mat = ensure_index(force_rebuild=True)
+    return {
+        "doc_id": doc_id,
+        "title": clean_title,
+        "filename": filename,
+        "disease": clean_disease,
+        "chunks_added": len(new_chunks),
+        "total_chunks": len(all_chunks),
+        "embeddings_rebuilt": mat is not None,
+        "uploaded_at": uploaded_at,
+    }
+
+
+def list_kb_documents() -> Dict[str, Any]:
+    """List built-in curated guidelines and user-uploaded custom documents."""
+    base_chunks = json.loads(KB_PATH.read_text(encoding="utf-8"))
+    custom_chunks, _ = _load_custom_chunks()
+
+    custom_docs_map: Dict[str, Dict[str, Any]] = {}
+    for c in custom_chunks:
+        did = c.get("doc_id") or c.get("id")
+        if did not in custom_docs_map:
+            custom_docs_map[did] = {
+                "doc_id": did,
+                "title": c.get("doc_title") or c.get("source") or "Custom Guideline",
+                "filename": c.get("filename") or "",
+                "disease": c.get("disease") or "General",
+                "source_url": c.get("source_url") or "",
+                "uploaded_at": c.get("uploaded_at"),
+                "chunk_count": 0,
+                "deletable": True,
+            }
+        custom_docs_map[did]["chunk_count"] += 1
+
+    base_sources: Dict[str, Dict[str, Any]] = {}
+    for c in base_chunks:
+        src = c.get("source") or "BioLens Reference"
+        if src not in base_sources:
+            base_sources[src] = {
+                "source": src,
+                "disease": c.get("disease") or "General",
+                "source_url": c.get("source_url") or "",
+                "chunk_count": 0,
+            }
+        base_sources[src]["chunk_count"] += 1
+
+    return {
+        "kb_info": get_kb_info(),
+        "custom_documents": sorted(
+            custom_docs_map.values(),
+            key=lambda d: d.get("uploaded_at") or "",
+            reverse=True,
+        ),
+        "base_sources": list(base_sources.values()),
+    }
+
+
+def delete_custom_document(doc_id: str) -> Dict[str, Any]:
+    """Delete an uploaded custom guideline document and refresh the RAG index."""
+    with _lock:
+        existing, _ = _load_custom_chunks()
+        kept = [c for c in existing if c.get("doc_id") != doc_id]
+        removed = len(existing) - len(kept)
+        if removed == 0:
+            raise KeyError(f"Custom document '{doc_id}' not found.")
+        CUSTOM_KB_PATH.write_text(
+            json.dumps(kept, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    all_chunks, mat = ensure_index(force_rebuild=True)
+    return {
+        "deleted": True,
+        "doc_id": doc_id,
+        "chunks_removed": removed,
+        "total_chunks": len(all_chunks),
+        "embeddings_rebuilt": mat is not None,
+    }
 
 
 def _embed_batch_with_gemini(texts: List[str], timeout_s: float = 30.0) -> Optional[np.ndarray]:
