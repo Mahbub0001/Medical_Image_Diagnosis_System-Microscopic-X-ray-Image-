@@ -7,10 +7,13 @@ export default function AppLayout({ children }) {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        {t("nav.skipToContent", "Skip to main content")}
+      </a>
       <Sidebar />
-      <main className="content-area">
+      <main id="main-content" className="content-area" tabIndex={-1}>
         <div className="content-main">{children}</div>
-        <footer className="clinical-disclaimer" role="note" aria-label="Clinical Disclaimer">
+        <footer className="clinical-disclaimer" role="note" aria-label={t("disclaimer.badge", "Clinical Decision Support")}>
           <svg
             aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"

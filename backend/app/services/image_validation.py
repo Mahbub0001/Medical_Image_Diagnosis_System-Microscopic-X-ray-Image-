@@ -21,15 +21,18 @@ def estimate_blur_score(pil_image: Image.Image) -> float:
     laplacian = -4.0 * center + up + down + left + right
     return float(laplacian.var())
 
-def validate_uploaded_image(file_path: str):
+def validate_uploaded_image(file_path: str, disease_key: str | None = None):
     image = Image.open(file_path).convert("RGB")
     width, height = image.size
     blur_score = estimate_blur_score(image)
 
+    # Chest X-rays (especially smooth 512x512 TB radiographs) naturally have lower Laplacian variance
+    min_blur = 1.0 if disease_key == "lung" else 15.0
+
     errors = []
     if width < 100 or height < 100:
         errors.append("Image resolution is too low.")
-    if blur_score < 15.0:
+    if blur_score < min_blur:
         errors.append("Image looks blurry.")
     return {
         "valid": len(errors) == 0,

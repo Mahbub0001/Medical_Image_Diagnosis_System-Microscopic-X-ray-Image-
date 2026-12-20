@@ -16,7 +16,7 @@ import matplotlib.cm as cm
 from ..core.config import settings
 from .model_loader import RegistryModelLoader
 from .explainability import extract_focus_regions, regions_to_mask
-from .clinician_note import generate_clinician_note
+from .clinician_note import generate_clinician_note_with_source
 
 transform = transforms.Compose([
     transforms.Resize((224, 224)),
@@ -401,6 +401,8 @@ def generate_ensemble_gradcam_heatmap(ensemble_model, tensor: torch.Tensor,
         print(f"Grad-CAM backward failed for ensemble model: {e}")
         fh.remove()
         bh.remove()
+        if regions_out is not None:
+            regions_out["regions"] = []
         return generate_fallback_heatmap(image_path)
 
     fh.remove()
@@ -408,6 +410,8 @@ def generate_ensemble_gradcam_heatmap(ensemble_model, tensor: torch.Tensor,
     ensemble_model.zero_grad(set_to_none=True)
 
     if not gradients or not activations:
+        if regions_out is not None:
+            regions_out["regions"] = []
         return generate_fallback_heatmap(image_path)
 
     grads = gradients[0][0]
@@ -499,6 +503,7 @@ def run_blood_ensemble_prediction(image_path: str) -> Dict:
 
     risk_level = risk_level_from_prediction(display_class, confidence)
 
+    focus_regions = explain_out.get("regions", [])
     result = {
         "predicted_disease": display_disease,
         "predicted_class": display_class,
@@ -507,16 +512,20 @@ def run_blood_ensemble_prediction(image_path: str) -> Dict:
         "risk_level": risk_level,
         "probabilities": probabilities,
         "suggestion": clinical_suggestion(display_class, risk_level),
-        "focus_regions": explain_out.get("regions", []),
+        "focus_regions": focus_regions,
+        "regions": focus_regions,
         "heatmap_url": f"/static/heatmaps/{Path(heatmap_path).name}",
         "report_url": None,
     }
 
     try:
-        result["clinician_note"] = generate_clinician_note(result, result["focus_regions"])
+        note, source = generate_clinician_note_with_source(result, focus_regions)
+        result["clinician_note"] = note
+        result["clinician_note_source"] = source
     except Exception as e:
         print(f"Notice: clinician note generation failed: {e}")
         result["clinician_note"] = clinical_suggestion(display_class, risk_level)
+        result["clinician_note_source"] = "template"
 
     return result
 
@@ -568,15 +577,19 @@ def run_ensemble(image_path: str, disease_key: str) -> Dict:
         "probabilities": {class_names[i]: float(weighted_probs[i]) for i in range(len(class_names))},
         "suggestion": clinical_suggestion(predicted_class, risk_level_from_prediction(predicted_class, confidence)),
         "focus_regions": focus_regions,
+        "regions": focus_regions,
         "heatmap_url": f"/static/heatmaps/{Path(heatmap_path).name}",
         "report_url": None,
     }
 
     try:
-        result["clinician_note"] = generate_clinician_note(result, focus_regions)
+        note, source = generate_clinician_note_with_source(result, focus_regions)
+        result["clinician_note"] = note
+        result["clinician_note_source"] = source
     except Exception as e:
         print(f"Notice: clinician note generation failed: {e}")
         result["clinician_note"] = clinical_suggestion(predicted_class, result["risk_level"])
+        result["clinician_note_source"] = "template"
 
     return result
 
@@ -764,11 +777,24 @@ def run_yolo_prediction(image_path: str) -> Dict:
         "report_url": None,
     }
 
-def run_occlusion_flip_test(image_path: str, disease_key: str, regions: list) -> Dict:
+def _normalize_class_token(name: str) -> str:
+    """Normalize class labels such as 'Malaria: Parasitized' -> 'parasitized'."""
+    s = str(name or "").strip().lower()
+    if ":" in s:
+        s = s.split(":", 1)[1].strip()
+    return s
+
+
+def run_occlusion_flip_test(
+    image_path: str,
+    disease_key: str,
+    regions: list,
+    original_class: str = "",
+) -> Dict:
     """
     Occlusion / flip-test: mask the top focus regions, re-run inference,
-    and measure how much the predicted-class confidence drops. A sharp drop
-    proves the model localized its decision on those regions.
+    and measure how much the ORIGINAL predicted class's probability drops.
+    A sharp drop proves the model localized its decision on those regions.
     """
     from PIL import Image as _Image
     from .explainability import regions_to_mask
@@ -781,29 +807,42 @@ def run_occlusion_flip_test(image_path: str, disease_key: str, regions: list) ->
         masked_img = image
 
     tmp_path = Path(settings.upload_dir) / f"occlusion_{uuid.uuid4().hex}.jpg"
-    masked_img.save(tmp_path, format="JPEG", quality=90)
+    tmp_path.parent.mkdir(parents=True, exist_ok=True)
+    masked_img.save(tmp_path, format="JPEG", quality=92)
+
+    orig_norm = _normalize_class_token(original_class)
 
     try:
         if disease_key == "blood":
             model = get_blood_ensemble_model()
             device = next(model.parameters()).device
-            tensor = transform(_Image.open(tmp_path)).unsqueeze(0).to(device)
+            tensor = transform(_Image.open(tmp_path).convert("RGB")).unsqueeze(0).to(device)
             with torch.no_grad():
                 raw_out = model(tensor)
                 if isinstance(model, TrueMultiNet5):
                     probs = F.softmax(raw_out, dim=1)[0].cpu().numpy()
                 else:
                     probs = raw_out[0].cpu().numpy()
+
             pred_idx = int(np.argmax(probs))
-            masked_class = BLOOD_ENSEMBLE_CLASSES[pred_idx]
-            norm = NORM_CLASS_MAPPINGS.get(masked_class.lower().strip(), ("Unknown", masked_class))
-            masked_class = f"{norm[0]}: {norm[1]}"
-            masked_conf = float(probs[pred_idx])
+            raw_masked_cls = BLOOD_ENSEMBLE_CLASSES[pred_idx]
+            norm_pair = NORM_CLASS_MAPPINGS.get(raw_masked_cls.lower().strip(), ("Unknown", raw_masked_cls))
+            masked_class = f"{norm_pair[0]}: {norm_pair[1]}"
+            masked_short_class = norm_pair[1]
+            masked_top_conf = float(probs[pred_idx])
+
+            masked_original_prob = None
+            if orig_norm:
+                for idx, cls_key in enumerate(BLOOD_ENSEMBLE_CLASSES):
+                    d_dis, d_cls = NORM_CLASS_MAPPINGS.get(cls_key.lower().strip(), ("Unknown", cls_key))
+                    if _normalize_class_token(d_cls) == orig_norm or _normalize_class_token(cls_key) == orig_norm:
+                        masked_original_prob = float(probs[idx])
+                        break
         else:
             loader = RegistryModelLoader(settings.model_registry_path)
             registry = loader.load_registry()
             entry = registry[disease_key]
-            tensor = transform(_Image.open(tmp_path)).unsqueeze(0)
+            tensor = transform(_Image.open(tmp_path).convert("RGB")).unsqueeze(0)
             weighted = None
             class_names = None
             with torch.no_grad():
@@ -813,13 +852,27 @@ def run_occlusion_flip_test(image_path: str, disease_key: str, regions: list) ->
                     w = info["weight"]
                     weighted = p * w if weighted is None else weighted + p * w
                     class_names = names
+
             pred_idx = int(np.argmax(weighted))
             masked_class = class_names[pred_idx]
-            masked_conf = float(weighted[pred_idx])
+            masked_short_class = masked_class
+            masked_top_conf = float(weighted[pred_idx])
+
+            masked_original_prob = None
+            if orig_norm and class_names:
+                for idx, cname in enumerate(class_names):
+                    if _normalize_class_token(cname) == orig_norm:
+                        masked_original_prob = float(weighted[idx])
+                        break
+
+        if masked_original_prob is None:
+            masked_original_prob = masked_top_conf
 
         return {
             "masked_predicted_class": masked_class,
-            "masked_confidence": masked_conf,
+            "masked_short_class": masked_short_class,
+            "masked_confidence": masked_original_prob,
+            "masked_top_confidence": masked_top_conf,
         }
     finally:
         try:

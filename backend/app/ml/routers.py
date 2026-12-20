@@ -239,6 +239,37 @@ def _get_blood_router_cached():
     return _blood_router_cache
 
 
+_lung_router_cache = None
+
+def _get_lung_router_cached():
+    global _lung_router_cache
+    if _lung_router_cache is None:
+        candidate_paths = [
+            LUNG_ROUTER_WEIGHTS,
+            Path("routing_best_lungs.pth"),
+            Path("../routing_best_lungs.pth"),
+            Path("models/routing_best_lungs.pth"),
+            Path("ensemble_model/routing_best_lungs.pth"),
+        ]
+        weights_path = None
+        for p in candidate_paths:
+            if p.exists():
+                weights_path = p
+                break
+
+        if weights_path is None or not weights_path.exists():
+            return None
+
+        model = RoutingNet(num_classes=2)
+        state_dict = torch.load(weights_path, map_location="cpu", weights_only=True)
+        model.load_state_dict(state_dict)
+        model.eval()
+        for param in model.parameters():
+            param.requires_grad = False
+        _lung_router_cache = model
+    return _lung_router_cache
+
+
 def run_image_routing_check(image_path: str, disease_key: str) -> tuple:
     """
     Validates if the image matches the selected diagnostic domain.
@@ -266,10 +297,10 @@ def run_image_routing_check(image_path: str, disease_key: str) -> tuple:
             return False, "Invalid image. Please provide a valid blood smear image."
 
     elif disease_key == "lung":
-        if not LUNG_ROUTER_WEIGHTS.exists():
+        model = _get_lung_router_cached()
+        if model is None:
             return True, ""  # Graceful bypass if weights missing
 
-        model = _load_lung_router_fresh()
         img = Image.open(image_path).convert("RGB")
         transform = transforms.Compose([
             transforms.Resize((128, 128)),
@@ -281,10 +312,6 @@ def run_image_routing_check(image_path: str, disease_key: str) -> tuple:
             out = model(tensor)
             pred = out.argmax(dim=1).item()
 
-        # Immediately free the router model after use
-        del model
-        gc.collect()
-
         if pred == 1:
             return True, ""
         else:
@@ -293,5 +320,6 @@ def run_image_routing_check(image_path: str, disease_key: str) -> tuple:
     return True, ""
 
 def clear_router_cache():
-    """No-op: router models are no longer cached. Kept for API compatibility."""
-    pass
+    global _blood_router_cache, _lung_router_cache
+    _blood_router_cache = None
+    _lung_router_cache = None

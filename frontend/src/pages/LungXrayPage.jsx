@@ -3,6 +3,9 @@ import { api, getApiBaseUrl, resolveServerUrl } from "../api/client";
 import { compressImage } from "../utils/imageCompressor";
 import { SAMPLE_LUNG_TESTS, createSampleFile } from "../utils/sampleImages";
 import GradCamViewer from "../components/GradCamViewer";
+import FlipTestPanel from "../components/FlipTestPanel";
+import ClinicianNoteCard from "../components/ClinicianNoteCard";
+import RagChatPanel from "../components/RagChatPanel";
 import { useLanguage } from "../utils/i18n";
 
 export default function LungXrayPage() {
@@ -13,11 +16,13 @@ export default function LungXrayPage() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [patientName, setPatientName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [loading, setLoading] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [loadingSampleId, setLoadingSampleId] = useState(null);
   const [loadingMessage, setLoadingMessage] = useState("Processing...");
   const [result, setResult] = useState(null);
+  const [flipResult, setFlipResult] = useState(null);
   const [error, setError] = useState("");
   const [dragActive, setDragActive] = useState(false);
 
@@ -33,7 +38,7 @@ export default function LungXrayPage() {
         t("lung.load3", "Evaluating lung fields via ResNet-18 classifier..."),
         t("lung.load4", "Identifying potential pulmonary opacity or lesions..."),
         t("lung.load5", "Synthesizing Grad-CAM layer4 activation heatmap..."),
-        t("lung.load6", "Generating QR-verified diagnostic PDF report...")
+        t("lung.load6", "Generating QR-verified diagnostic PDF report..."),
       ];
       let i = 0;
       setLoadingMessage(messages[0]);
@@ -48,11 +53,7 @@ export default function LungXrayPage() {
   const handleDrag = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
+    setDragActive(e.type === "dragenter" || e.type === "dragover");
   };
 
   const handleDrop = (e) => {
@@ -64,6 +65,13 @@ export default function LungXrayPage() {
     }
   };
 
+  const handleDropZoneKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInputRef.current?.click();
+    }
+  };
+
   const processFile = async (selectedFile) => {
     setFile(selectedFile);
     setPreviewUrl(URL.createObjectURL(selectedFile));
@@ -71,6 +79,7 @@ export default function LungXrayPage() {
     setCompressedFile(null);
     setError("");
     setResult(null);
+    setFlipResult(null);
 
     if (selectedFile.size > 200 * 1024) {
       setCompressing(true);
@@ -79,7 +88,7 @@ export default function LungXrayPage() {
         setCompressedFile(compressed);
         setCompressionInfo({
           originalSize: selectedFile.size,
-          compressedSize: compressed.size
+          compressedSize: compressed.size,
         });
       } catch {
         setCompressedFile(null);
@@ -116,6 +125,7 @@ export default function LungXrayPage() {
     setCompressionInfo(null);
     setPreviewUrl("");
     setResult(null);
+    setFlipResult(null);
     setError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (cameraInputRef.current) cameraInputRef.current.value = "";
@@ -125,16 +135,24 @@ export default function LungXrayPage() {
     e.preventDefault();
     if (!file) return;
 
+    const cleanPhone = phoneNumber.trim();
+    if (cleanPhone && !/^01\d{9}$/.test(cleanPhone)) {
+      setPhoneError(t("common.phoneInvalid", "Enter a valid 11-digit number starting with 01 (e.g. 01712345678)."));
+      return;
+    }
+
+    setPhoneError("");
     setLoading(true);
     setError("");
     setResult(null);
+    setFlipResult(null);
 
     try {
       const uploadFile = compressedFile || file;
       const formData = new FormData();
       formData.append("file", uploadFile, uploadFile.name || "xray.jpg");
       formData.append("patient_name", patientName || "User");
-      formData.append("phone_number", phoneNumber || "");
+      formData.append("phone_number", cleanPhone);
       formData.append("disease_key", "lung");
 
       const response = await api.post("/predict/analyze", formData);
@@ -147,7 +165,7 @@ export default function LungXrayPage() {
       } else if (detail && typeof detail === "object") {
         msg = detail.error || detail.message || JSON.stringify(detail);
       } else if (err?.message === "Network Error" || !err?.response) {
-        msg = `Network Error: Could not connect to backend server at "${getApiBaseUrl()}". Please verify your internet connection or check Server API settings.`;
+        msg = `Could not reach backend server at "${getApiBaseUrl()}". Check your connection or Server API settings.`;
       } else if (err?.message) {
         msg = err.message;
       }
@@ -161,7 +179,7 @@ export default function LungXrayPage() {
     const c = (className || "").toLowerCase();
     if (c === "normal") return "var(--success)";
     if (c === "pneumonia") return "var(--danger)";
-    return "var(--warning)"; // Tuberculosis
+    return "var(--warning)";
   };
 
   const formatFileSize = (bytes) => {
@@ -173,6 +191,7 @@ export default function LungXrayPage() {
 
   const needsReview =
     result && (result.certainty === "Low" || result.certainty === "Medium");
+  const isLowCertainty = result?.certainty === "Low";
   const heatmapSrc = result?.heatmap_url ? resolveServerUrl(result.heatmap_url) : "";
   const reportSrc = result?.report_url ? resolveServerUrl(result.report_url) : "";
 
@@ -180,81 +199,73 @@ export default function LungXrayPage() {
     <div className="page">
       <div className="page-header">
         <h2>{t("lung.title", "Lung X-Ray Classifier")}</h2>
-        <p>{t("lung.subtitle", "Analyze chest radiographs (X-rays) for signs of Pneumonia, Tuberculosis, or Normal lungs.")}</p>
+        <p>{t("lung.subtitle", "Analyze chest radiographs for Pneumonia, Tuberculosis, or Normal lung patterns.")}</p>
       </div>
 
       <div className="card">
-        <form onSubmit={onSubmit} className="upload-form">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-            <label>
-              {t("common.patientName", "Patient Name")}
+        <form onSubmit={onSubmit} className="upload-form" noValidate>
+          <div className="form-grid-2">
+            <label htmlFor="lung-patient-name">
+              <span>{t("common.patientName", "Patient Name")}</span>
               <input
+                id="lung-patient-name"
                 value={patientName}
                 onChange={(e) => setPatientName(e.target.value)}
                 placeholder={t("lung.patientPlaceholder", "Enter patient name")}
               />
             </label>
-            <label>
-              {t("common.patientPhone", "Phone Number (Unique ID)")}
+            <label htmlFor="lung-patient-phone">
+              <span>{t("common.patientPhone", "Phone Number")}</span>
               <input
+                id="lung-patient-phone"
                 type="tel"
+                inputMode="numeric"
+                maxLength={11}
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="e.g. 01712345678"
+                aria-invalid={Boolean(phoneError)}
+                aria-describedby={phoneError ? "lung-phone-error" : "lung-phone-hint"}
+                onChange={(e) => {
+                  const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 11);
+                  setPhoneNumber(digitsOnly);
+                  if (phoneError) setPhoneError("");
+                }}
+                placeholder="01XXXXXXXXX"
               />
+              {phoneError ? (
+                <span id="lung-phone-error" className="field-error" role="alert">
+                  {phoneError}
+                </span>
+              ) : (
+                <span id="lung-phone-hint" className="field-hint">
+                  {t("common.phoneHint", "Optional 11-digit ID (01XXXXXXXXX) for longitudinal tracking.")}
+                </span>
+              )}
             </label>
           </div>
 
           {/* 1-Click Sample Chest X-Rays */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "10px",
-              padding: "12px 14px",
-              borderRadius: "10px",
-              background: "var(--hover-bg)",
-              border: "1px solid var(--border)"
-            }}
-          >
-            <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--label-color)" }}>
-              {t("lung.trySample", "Try 1-Click Sample Radiograph:")}
+          <div className="sample-bar">
+            <span className="sample-bar__label">
+              {t("lung.trySample", "Try Sample Radiograph")}
             </span>
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <div className="sample-bar-actions">
               {SAMPLE_LUNG_TESTS.map((sample) => (
                 <button
                   key={sample.id}
                   type="button"
+                  className="sample-chip"
                   onClick={() => handleTrySample(sample)}
                   disabled={Boolean(loadingSampleId)}
-                  style={{
-                    padding: "7px 12px",
-                    minHeight: "36px",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border)",
-                    background: "var(--card-solid)",
-                    color: "var(--heading)",
-                    fontSize: "0.82rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px"
-                  }}
                   title={sample.subtitle}
                 >
                   <span
                     aria-hidden="true"
-                    style={{
-                      width: "7px",
-                      height: "7px",
-                      borderRadius: "50%",
-                      background: sample.accent
-                    }}
+                    className="stat-card__dot"
+                    style={{ background: sample.accent }}
                   />
-                  {loadingSampleId === sample.id ? t("common.loading", "Loading...") : sample.shortLabel}
+                  {loadingSampleId === sample.id
+                    ? t("common.loading", "Loading...")
+                    : t(`sample.${sample.id}`, sample.shortLabel)}
                 </button>
               ))}
             </div>
@@ -262,32 +273,19 @@ export default function LungXrayPage() {
 
           <div style={{ display: "grid", gap: "8px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-              <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--label-color)" }}>
+              <span className="upload-form-label" style={{ margin: 0 }}>
                 {t("lung.scanLabel", "Chest X-Ray Scan")}
               </span>
               <button
                 type="button"
+                className="secondary-btn secondary-btn--sm"
                 onClick={() => cameraInputRef.current?.click()}
-                style={{
-                  padding: "6px 12px",
-                  minHeight: "36px",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  background: "var(--card-solid)",
-                  color: "var(--primary)",
-                  fontSize: "0.82rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px"
-                }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z" />
                 </svg>
-                {t("lung.cameraCapture", "Capture with Camera")}
+                {t("lung.cameraCapture", "Use Camera")}
               </button>
               <input
                 ref={cameraInputRef}
@@ -295,28 +293,32 @@ export default function LungXrayPage() {
                 accept="image/*"
                 capture="environment"
                 onChange={onFileChange}
-                style={{ display: "none" }}
+                className="sr-only"
               />
             </div>
 
             {!file ? (
               <div
+                role="button"
+                tabIndex={0}
                 className={`drop-zone ${dragActive ? "dragover" : ""}`}
                 onDragEnter={handleDrag}
                 onDragOver={handleDrag}
                 onDragLeave={handleDrag}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
+                onKeyDown={handleDropZoneKeyDown}
+                aria-label={t("lung.dropPrompt", "Drop chest radiograph here or click to browse")}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                 </svg>
                 <div>
-                  <p style={{ margin: "0 0 4px 0", fontWeight: 700, color: "var(--heading)" }}>
-                    {t("lung.dropPrompt", "Drag & drop chest radiograph here")}
+                  <p style={{ margin: "0 0 3px", fontWeight: 700, color: "var(--heading)" }}>
+                    {t("lung.dropPrompt", "Drop chest radiograph here or click to browse")}
                   </p>
-                  <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
-                    {t("lung.dropSub", "or click to browse from system (JPG, PNG)")}
+                  <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--muted)" }}>
+                    {t("lung.dropSub", "Supports JPG and PNG images")}
                   </p>
                 </div>
                 <input
@@ -325,211 +327,176 @@ export default function LungXrayPage() {
                   type="file"
                   accept=".jpg,.jpeg,.png"
                   onChange={onFileChange}
-                  style={{ display: "none" }}
+                  className="sr-only"
                 />
               </div>
             ) : (
-              <div
-                className="card"
-                style={{
-                  background: "var(--hover-bg)",
-                  padding: "16px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "16px",
-                  border: "1px dashed var(--border)"
-                }}
-              >
+              <div className="upload-preview-card">
                 {previewUrl && (
                   <img
                     src={previewUrl}
                     alt="Chest radiograph preview"
-                    style={{
-                      width: "80px",
-                      height: "80px",
-                      objectFit: "cover",
-                      borderRadius: "10px",
-                      border: "1px solid var(--border)"
-                    }}
+                    className="upload-preview-thumb"
                   />
                 )}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p
-                    style={{
-                      margin: "0 0 4px 0",
-                      fontWeight: 600,
-                      color: "var(--heading)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    {file.name}
-                  </p>
+                  <p className="slot-filename" style={{ fontSize: "0.9rem" }}>{file.name}</p>
                   {compressing ? (
-                    <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--primary)", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <p className="slot-status compressing">
                       {t("lung.compressing", "Optimizing image size...")}
                     </p>
                   ) : compressionInfo ? (
-                    <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--success)", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                      </svg>
-                      Compressed: {formatFileSize(compressionInfo.originalSize)} → {formatFileSize(compressionInfo.compressedSize)}
+                    <p className="slot-status compressed tabular-nums">
+                      {formatFileSize(compressionInfo.originalSize)} → {formatFileSize(compressionInfo.compressedSize)}
                     </p>
                   ) : (
-                    <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--muted)" }}>
-                      Size: {formatFileSize(file.size)}
-                    </p>
+                    <p className="slot-status tabular-nums">{formatFileSize(file.size)}</p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={clearSelection}
-                  style={{
-                    padding: "8px 12px",
-                    background: "rgba(239, 68, 68, 0.1)",
-                    color: "var(--danger)",
-                    border: "1px solid rgba(239, 68, 68, 0.25)",
-                    boxShadow: "none",
-                    fontSize: "0.85rem"
-                  }}
-                >
-                  {t("lung.changeScan", "Change Scan")}
+                <button type="button" className="danger-ghost-btn" onClick={clearSelection}>
+                  {t("lung.changeScan", "Change scan")}
                 </button>
               </div>
             )}
           </div>
 
-          <button className="primary-btn" disabled={loading || compressing || !file} style={{ marginTop: "8px" }}>
+          <button type="submit" className="primary-btn" disabled={loading || compressing || !file}>
             {compressing
               ? t("lung.compressingBtn", "Optimizing image...")
               : loading
-              ? t("lung.runningBtn", "Analyzing Radiograph...")
-              : t("lung.runBtn", "Run AI Diagnostics")}
+              ? t("lung.runningBtn", "Analyzing radiograph...")
+              : t("lung.runBtn", "Analyze Chest X-Ray")}
           </button>
         </form>
       </div>
 
       {loading && (
-        <div className="card loader-wrap" style={{ marginTop: "24px", animation: "fadeUp 0.3s ease-out" }}>
+        <div className="card loader-wrap" style={{ marginTop: "20px" }} role="status" aria-live="polite">
           <div className="spinner-glow" />
           <div className="loading-text">{loadingMessage}</div>
         </div>
       )}
 
-      {error ? <div className="error-box">{error}</div> : null}
+      {error ? (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       {result && !loading ? (
-        <div style={{ display: "grid", gap: "20px", marginTop: "20px" }}>
+        <div style={{ display: "grid", gap: "16px", marginTop: "20px" }}>
           {needsReview && (
             <div
               role="alert"
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "12px",
-                padding: "14px 18px",
-                borderRadius: "12px",
-                border: "1px solid rgba(217, 119, 6, 0.45)",
-                background: "rgba(217, 119, 6, 0.1)",
-                color: "var(--text)"
-              }}
+              className={
+                isLowCertainty
+                  ? "clinical-warning-banner clinical-warning-banner--danger"
+                  : "clinical-warning-banner"
+              }
+              style={{ marginBottom: 0 }}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--warning)" strokeWidth="2" aria-hidden="true" style={{ flexShrink: 0, marginTop: "2px" }}>
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
               </svg>
               <div>
-                <strong style={{ display: "block", color: "var(--warning)", marginBottom: "2px" }}>
-                  {t("lung.reviewWarningTitle", "Inconclusive / Manual Radiologist Review Recommended")}
-                </strong>
-                <span style={{ fontSize: "0.88rem", color: "var(--muted)" }}>
+                <p className="clinical-warning-banner__title">
+                  {t("lung.reviewWarningTitle", "Manual Radiologist Review Recommended")}
+                </p>
+                <p className="clinical-warning-banner__desc">
                   {t(
                     "lung.reviewWarningBody",
-                    "Diagnostic certainty is rated as {{certainty}}. Please correlate with clinical history and confirm via a qualified radiologist."
+                    "Diagnostic certainty is rated as {{certainty}}. Correlate with clinical history and confirm via a qualified radiologist."
                   ).replace("{{certainty}}", result.certainty)}
-                </span>
+                </p>
               </div>
             </div>
           )}
 
-          <div className="result-grid">
-            <div className="card" style={{ borderLeft: `4px solid ${getBarColor(result.predicted_class)}` }}>
-              <h3 style={{ margin: "0 0 16px 0", color: "var(--heading)" }}>
-                {t("lung.findingTitle", "Diagnostic Finding")}
-              </h3>
-              <p style={{ margin: "0 0 8px 0" }}>
-                <strong>{t("lung.diseaseLabel", "Modality")}:</strong> {result.predicted_disease}
-              </p>
-              <p style={{ margin: "0 0 8px 0" }}>
-                <strong>{t("lung.classLabel", "Result Class")}:</strong>{" "}
-                <span style={{ color: getBarColor(result.predicted_class), fontWeight: "bold" }}>
+          <div className="result-grid" style={{ marginTop: 0 }}>
+            <section className="card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "14px" }}>
+                <h3 className="section-heading" style={{ margin: 0 }}>
+                  {t("lung.findingTitle", "Diagnostic Finding")}
+                </h3>
+                <span
+                  className="finding-panel__badge"
+                  style={{
+                    color: getBarColor(result.predicted_class),
+                    border: `1px solid ${getBarColor(result.predicted_class)}`,
+                  }}
+                >
                   {result.predicted_class}
                 </span>
-              </p>
-              <p style={{ margin: "0 0 8px 0" }}>
-                <strong>{t("common.confidence", "Confidence")}:</strong> {(result.confidence * 100).toFixed(2)}%
-              </p>
-              <p style={{ margin: "0 0 8px 0" }}>
-                <strong>{t("common.certainty", "Certainty")}:</strong> {result.certainty}
-              </p>
-              <p style={{ margin: "0 0 8px 0" }}>
-                <strong>{t("common.riskLevel", "Risk Level")}:</strong> {result.risk_level}
-              </p>
-              <p
-                style={{
-                  margin: "12px 0 0 0",
-                  fontSize: "0.9rem",
-                  color: "var(--muted)",
-                  borderTop: "1px solid var(--border)",
-                  paddingTop: "12px"
-                }}
-              >
-                <strong>{t("lung.noteLabel", "Clinical Note")}:</strong> {result.suggestion}
-              </p>
-            </div>
+              </div>
 
-            <div className="card">
-              <h3 style={{ margin: "0 0 16px 0", color: "var(--heading)" }}>
+              <div className="finding-kv-list">
+                <div className="finding-kv">
+                  <span className="finding-kv__label">{t("lung.diseaseLabel", "Modality")}</span>
+                  <span className="finding-kv__val">{result.predicted_disease}</span>
+                </div>
+                <div className="finding-kv">
+                  <span className="finding-kv__label">{t("lung.classLabel", "Result Class")}</span>
+                  <span className="finding-kv__val" style={{ color: getBarColor(result.predicted_class) }}>
+                    {result.predicted_class}
+                  </span>
+                </div>
+                <div className="finding-kv">
+                  <span className="finding-kv__label">{t("common.confidence", "Confidence")}</span>
+                  <span className="finding-kv__val">{(result.confidence * 100).toFixed(2)}%</span>
+                </div>
+                <div className="finding-kv">
+                  <span className="finding-kv__label">{t("common.certainty", "Certainty")}</span>
+                  <span className="finding-kv__val">{result.certainty}</span>
+                </div>
+                <div className="finding-kv">
+                  <span className="finding-kv__label">{t("common.riskLevel", "Risk Level")}</span>
+                  <span className="finding-kv__val">{result.risk_level}</span>
+                </div>
+              </div>
+
+              {result.suggestion && (
+                <p className="finding-suggestion" style={{ marginTop: "14px" }}>
+                  <strong>{t("lung.noteLabel", "Clinical Note")}:</strong> {result.suggestion}
+                </p>
+              )}
+
+              <ClinicianNoteCard
+                note={result.clinician_note}
+                source={result.clinician_note_source}
+              />
+              <RagChatPanel finding={result} flipResult={flipResult} />
+            </section>
+
+            <section className="card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              <h3 className="section-heading" style={{ margin: 0 }}>
                 {t("lung.breakdownTitle", "Class Probability Breakdown")}
               </h3>
-              <div style={{ display: "grid", gap: "12px", marginTop: "8px" }}>
+              <div className="prob-breakdown">
                 {Object.entries(result.probabilities || {}).map(([className, score]) => (
-                  <div key={className}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px", fontSize: "0.9rem" }}>
-                      <span style={{ fontWeight: 500 }}>{className}</span>
-                      <span>{(score * 100).toFixed(2)}%</span>
-                    </div>
-                    <div style={{ height: "6px", background: "var(--border)", borderRadius: "3px", overflow: "hidden" }}>
+                  <div key={className} className="prob-row">
+                    <span className="prob-label">{className}</span>
+                    <div className="prob-bar-wrap">
                       <div
-                        className="progress-bar-fill"
+                        className="prob-bar-fill"
                         style={{
-                          height: "100%",
                           width: `${score * 100}%`,
                           background: getBarColor(className),
-                          borderRadius: "3px"
                         }}
                       />
                     </div>
+                    <span className="prob-pct">{(score * 100).toFixed(1)}%</span>
                   </div>
                 ))}
               </div>
 
               {reportSrc && (
-                <div style={{ marginTop: "20px", paddingTop: "16px", borderTop: "1px solid var(--border)" }}>
+                <div style={{ marginTop: "auto", paddingTop: "14px", borderTop: "1px solid var(--border)" }}>
                   <a
                     href={reportSrc}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="primary-btn"
-                    style={{
-                      textDecoration: "none",
-                      color: "white",
-                      background: "linear-gradient(135deg, #059669, #0891b2)",
-                      width: "100%",
-                      justifyContent: "center"
-                    }}
+                    style={{ width: "100%" }}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -538,20 +505,30 @@ export default function LungXrayPage() {
                   </a>
                 </div>
               )}
-            </div>
+            </section>
           </div>
 
           {heatmapSrc && (
-            <div className="card">
-              <h3 style={{ margin: "0 0 14px 0", color: "var(--heading)" }}>
+            <section className="card">
+              <h3 className="section-heading">
                 {t("lung.xaiTitle", "Explainable AI — Grad-CAM Thoracic Attention")}
               </h3>
               <GradCamViewer
                 src={heatmapSrc}
                 alt={`Grad-CAM heatmap for ${result.predicted_class}`}
                 filename={`lung-gradcam-${result.predicted_class?.toLowerCase() || "scan"}.png`}
+                focusRegions={result.focus_regions || result.regions || []}
+                regionUnit="lung region"
               />
-            </div>
+              <FlipTestPanel
+                finding={result}
+                originalConfidence={result.confidence}
+                originalClass={result.predicted_class}
+                diseaseKey="lung"
+                onFlipComplete={setFlipResult}
+                t={t}
+              />
+            </section>
           )}
         </div>
       ) : null}

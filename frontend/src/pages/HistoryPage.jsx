@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   LineChart,
@@ -7,7 +7,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from "recharts";
 import { api, resolveServerUrl } from "../api/client";
 import { useLanguage } from "../utils/i18n";
@@ -33,8 +33,8 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [modalityFilter, setModalityFilter] = useState("all"); // all | blood | lung
-  const [riskFilter, setRiskFilter] = useState("all"); // all | low | moderate | high
+  const [modalityFilter, setModalityFilter] = useState("all");
+  const [riskFilter, setRiskFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   // Patient Timeline Modal state
@@ -52,6 +52,21 @@ export default function HistoryPage() {
     setCurrentPage(1);
   }, [searchQuery, modalityFilter, riskFilter]);
 
+  const closeTimeline = useCallback(() => {
+    setTimelinePhone(null);
+    setTimelineRecords([]);
+    setTimelineError("");
+  }, []);
+
+  useEffect(() => {
+    if (!timelinePhone) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") closeTimeline();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [timelinePhone, closeTimeline]);
+
   const fetchPredictions = async () => {
     try {
       setLoading(true);
@@ -59,7 +74,7 @@ export default function HistoryPage() {
       setPredictions(Array.isArray(response.data) ? response.data : []);
       setError("");
     } catch (err) {
-      setError(t("history.loadError", "Failed to load prediction history"));
+      setError(t("history.loadError", "Failed to load prediction history."));
       console.error("Error fetching predictions:", err);
     } finally {
       setLoading(false);
@@ -84,12 +99,6 @@ export default function HistoryPage() {
     }
   };
 
-  const closeTimeline = () => {
-    setTimelinePhone(null);
-    setTimelineRecords([]);
-    setTimelineError("");
-  };
-
   const formatDate = (dateString) => {
     if (!dateString) return "N/A";
     return new Date(dateString).toLocaleString();
@@ -97,7 +106,7 @@ export default function HistoryPage() {
 
   const formatConfidence = (confidence) => {
     if (confidence === undefined || confidence === null) return "N/A";
-    return `${(confidence * 100).toFixed(2)}%`;
+    return `${(confidence * 100).toFixed(1)}%`;
   };
 
   const getRiskBadgeClass = (riskLevel) => {
@@ -106,6 +115,15 @@ export default function HistoryPage() {
     if (r.includes("mod")) return "status-badge moderate";
     if (r.includes("high")) return "status-badge high";
     return "status-badge review";
+  };
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || modalityFilter !== "all" || riskFilter !== "all";
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setModalityFilter("all");
+    setRiskFilter("all");
   };
 
   const filteredPredictions = useMemo(() => {
@@ -153,7 +171,7 @@ export default function HistoryPage() {
       "Confidence (%)",
       "Certainty",
       "Risk Level",
-      "Created At"
+      "Created At",
     ];
     const rows = filteredPredictions.map((item) => {
       const patientDisplay =
@@ -176,7 +194,7 @@ export default function HistoryPage() {
         confPct,
         item.certainty || "",
         item.risk_level || "",
-        item.created_at || ""
+        item.created_at || "",
       ]
         .map(escapeCsv)
         .join(",");
@@ -208,7 +226,7 @@ export default function HistoryPage() {
         confidence: rec.confidence != null ? Math.round(rec.confidence * 1000) / 10 : 0,
         riskScore,
         disease: rec.predicted_disease,
-        predictedClass: rec.predicted_class
+        predictedClass: rec.predicted_class,
       };
     });
   }, [timelineRecords]);
@@ -216,29 +234,19 @@ export default function HistoryPage() {
   const modalityPills = [
     { key: "all", label: t("history.filterAll", "All Modalities") },
     { key: "blood", label: t("history.filterBlood", "Blood Smear") },
-    { key: "lung", label: t("history.filterLung", "Lung X-Ray") }
+    { key: "lung", label: t("history.filterLung", "Lung X-Ray") },
   ];
 
   return (
     <div className="page">
-      <div
-        className="page-header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "16px",
-          marginBottom: "20px"
-        }}
-      >
+      <div className="page-header page-header--split">
         <div>
           <h2>{t("history.title", "Prediction History")}</h2>
           <p>{t("history.subtitle", "Review past blood smear and chest X-ray evaluations, patient timelines, and reports.")}</p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          <div style={{ position: "relative", minWidth: "260px" }}>
+          <div style={{ position: "relative", minWidth: "min(100%, 300px)", flex: "1 1 300px" }}>
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -253,27 +261,20 @@ export default function HistoryPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
             </svg>
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("history.searchPlaceholder", "Search name, phone, or disease...")}
               aria-label={t("history.searchPlaceholder", "Search name, phone, or disease")}
-              style={{ width: "100%", paddingLeft: "36px", background: "var(--input-bg)" }}
+              style={{ paddingLeft: "36px" }}
             />
           </div>
 
           <button
             type="button"
-            className="primary-btn"
+            className="secondary-btn"
             onClick={exportCsv}
             disabled={filteredPredictions.length === 0}
-            style={{
-              background: "var(--card-solid)",
-              color: "var(--heading)",
-              border: "1px solid var(--border)",
-              boxShadow: "none",
-              minHeight: "44px"
-            }}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -284,35 +285,17 @@ export default function HistoryPage() {
       </div>
 
       {/* Modality & Risk Filter Bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          marginBottom: "18px"
-        }}
-      >
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }} role="group" aria-label="Modality filter">
+      <div className="filter-bar">
+        <div className="filter-pills" role="group" aria-label="Modality filter">
           {modalityPills.map((pill) => {
             const active = modalityFilter === pill.key;
             return (
               <button
                 key={pill.key}
                 type="button"
+                aria-pressed={active}
+                className={active ? "filter-pill active" : "filter-pill"}
                 onClick={() => setModalityFilter(pill.key)}
-                style={{
-                  padding: "8px 14px",
-                  minHeight: "38px",
-                  borderRadius: "999px",
-                  border: active ? "1px solid var(--primary)" : "1px solid var(--border)",
-                  background: active ? "var(--primary)" : "var(--card-solid)",
-                  color: active ? "#ffffff" : "var(--text)",
-                  fontSize: "0.85rem",
-                  fontWeight: 600,
-                  cursor: "pointer"
-                }}
               >
                 {pill.label}
               </button>
@@ -320,23 +303,15 @@ export default function HistoryPage() {
           })}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <label htmlFor="risk-filter" style={{ fontSize: "0.85rem", color: "var(--muted)", fontWeight: 600 }}>
-            {t("history.riskFilterLabel", "Risk Level")}:
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <label htmlFor="risk-filter" style={{ fontSize: "0.84rem", color: "var(--muted)", fontWeight: 600 }}>
+            {t("history.riskFilterLabel", "Risk Level")}
           </label>
           <select
             id="risk-filter"
             value={riskFilter}
             onChange={(e) => setRiskFilter(e.target.value)}
-            style={{
-              padding: "8px 12px",
-              minHeight: "38px",
-              borderRadius: "8px",
-              border: "1px solid var(--border)",
-              background: "var(--input-bg)",
-              color: "var(--text)",
-              fontSize: "0.85rem"
-            }}
+            style={{ width: "auto", minWidth: "145px", minHeight: "40px", padding: "7px 12px" }}
           >
             <option value="all">{t("history.riskAll", "All Risks")}</option>
             <option value="low">{t("history.riskLow", "Low Risk")}</option>
@@ -352,152 +327,122 @@ export default function HistoryPage() {
           <div className="loading-text">{t("history.loading", "Loading diagnostic archives...")}</div>
         </div>
       ) : error ? (
-        <div className="error-box">{error}</div>
+        <div className="error-box" role="alert">{error}</div>
       ) : predictions.length === 0 ? (
-        <div className="card" style={{ textAlign: "center", padding: "40px" }}>
-          <p style={{ margin: "0 0 16px 0", color: "var(--muted)" }}>
+        <div className="card" style={{ textAlign: "center", padding: "44px 20px" }}>
+          <p style={{ margin: "0 0 16px", color: "var(--muted)", fontSize: "0.95rem" }}>
             {t("history.empty", "No predictions recorded yet.")}
           </p>
-          <Link to="/upload" className="primary-btn" style={{ textDecoration: "none", color: "white" }}>
-            {t("history.uploadFirst", "Upload First Sample")}
+          <Link to="/upload" className="primary-btn">
+            {t("history.uploadFirst", "Upload first sample")}
           </Link>
         </div>
       ) : filteredPredictions.length === 0 ? (
-        <div className="card" style={{ textAlign: "center", padding: "40px" }}>
-          <p style={{ margin: 0, color: "var(--muted)" }}>
-            {t("history.noMatches", "No matching history records found.")}
+        <div className="card" style={{ textAlign: "center", padding: "40px 20px" }}>
+          <p style={{ margin: "0 0 14px", color: "var(--muted)" }}>
+            {t("history.noMatches", "No records match the current search or filters.")}
           </p>
+          {hasActiveFilters && (
+            <button type="button" className="secondary-btn" onClick={clearFilters}>
+              {t("history.clearFilters", "Clear filters")}
+            </button>
+          )}
         </div>
       ) : (
         <>
-          <div className="card" style={{ overflowX: "auto", padding: "0" }}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th style={{ paddingLeft: "24px" }}>{t("history.colPatient", "Patient Name")}</th>
-                  <th>{t("history.colPhone", "Phone Number")}</th>
-                  <th>{t("history.colDisease", "Diagnostic Type")}</th>
-                  <th>{t("history.colClass", "Result Class")}</th>
-                  <th>{t("history.colConfidence", "Confidence")}</th>
-                  <th>{t("history.colCertainty", "Certainty")}</th>
-                  <th>{t("history.colRisk", "Risk Matrix")}</th>
-                  <th>{t("history.colTime", "Timestamp")}</th>
-                  <th style={{ paddingRight: "24px" }}>{t("history.colActions", "Actions")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedPredictions.map((item, index) => {
-                  const patientDisplay =
-                    item.patient_name ||
-                    (item.notes || "").split(" |")[0].replace("Patient: ", "") ||
-                    "Default";
-                  const phoneDisplay =
-                    item.phone_number ||
-                    (item.notes && item.notes.includes("Phone: ") ? item.notes.split("Phone: ")[1] : "N/A");
-                  const hasValidPhone = phoneDisplay && phoneDisplay !== "N/A";
-                  const reportHref = item.report_url ? resolveServerUrl(item.report_url) : "";
+          <div className="card card--flush">
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{t("history.colPatient", "Patient")}</th>
+                    <th>{t("history.colPhone", "Phone")}</th>
+                    <th>{t("history.colDisease", "Modality")}</th>
+                    <th>{t("history.colClass", "Result")}</th>
+                    <th>{t("history.colConfidence", "Confidence")}</th>
+                    <th>{t("history.colCertainty", "Certainty")}</th>
+                    <th>{t("history.colRisk", "Risk")}</th>
+                    <th>{t("history.colTime", "Timestamp")}</th>
+                    <th>{t("history.colActions", "Actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedPredictions.map((item) => {
+                    const patientDisplay =
+                      item.patient_name ||
+                      (item.notes || "").split(" |")[0].replace("Patient: ", "") ||
+                      "Default";
+                    const phoneDisplay =
+                      item.phone_number ||
+                      (item.notes && item.notes.includes("Phone: ") ? item.notes.split("Phone: ")[1] : "N/A");
+                    const hasValidPhone = phoneDisplay && phoneDisplay !== "N/A";
+                    const reportHref = item.report_url ? resolveServerUrl(item.report_url) : "";
 
-                  return (
-                    <tr key={item.id} style={{ animation: "fadeUp 0.25s ease-out both", animationDelay: `${index * 0.03}s` }}>
-                      <td style={{ paddingLeft: "24px", fontWeight: "600", color: "var(--heading)" }}>
-                        {patientDisplay}
-                      </td>
-                      <td style={{ fontSize: "0.85rem", fontFamily: "monospace" }}>
-                        {hasValidPhone ? (
-                          <button
-                            type="button"
-                            onClick={() => openTimeline(phoneDisplay, patientDisplay)}
-                            title={t("history.viewTimeline", "View patient longitudinal timeline")}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              padding: 0,
-                              color: "var(--primary)",
-                              fontFamily: "monospace",
-                              fontSize: "0.85rem",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              textDecoration: "underline"
-                            }}
-                          >
-                            {phoneDisplay}
-                          </button>
-                        ) : (
-                          <span style={{ color: "var(--muted)" }}>N/A</span>
-                        )}
-                      </td>
-                      <td>{item.predicted_disease}</td>
-                      <td style={{ fontWeight: "500" }}>{item.predicted_class}</td>
-                      <td>{formatConfidence(item.confidence)}</td>
-                      <td>{item.certainty}</td>
-                      <td>
-                        <span className={getRiskBadgeClass(item.risk_level)}>
-                          {item.risk_level}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: "0.83rem", color: "var(--muted)" }}>
-                        {formatDate(item.created_at)}
-                      </td>
-                      <td style={{ paddingRight: "24px" }}>
-                        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-                          {hasValidPhone && (
+                    return (
+                      <tr key={item.id}>
+                        <td style={{ fontWeight: 600, color: "var(--heading)" }}>
+                          {patientDisplay}
+                        </td>
+                        <td>
+                          {hasValidPhone ? (
                             <button
                               type="button"
+                              className="phone-link-btn"
                               onClick={() => openTimeline(phoneDisplay, patientDisplay)}
-                              className="primary-btn"
-                              style={{
-                                padding: "6px 10px",
-                                fontSize: "0.78rem",
-                                background: "rgba(8, 145, 178, 0.12)",
-                                color: "#0891b2",
-                                border: "1px solid rgba(8, 145, 178, 0.25)",
-                                boxShadow: "none"
-                              }}
+                              title={t("history.viewTimeline", "View patient longitudinal timeline")}
                             >
-                              {t("history.timelineBtn", "Timeline")}
+                              {phoneDisplay}
                             </button>
+                          ) : (
+                            <span style={{ color: "var(--muted)" }}>N/A</span>
                           )}
-                          {reportHref ? (
-                            <a
-                              href={reportHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="primary-btn"
-                              style={{
-                                padding: "6px 10px",
-                                fontSize: "0.78rem",
-                                background: "rgba(5, 150, 105, 0.12)",
-                                color: "var(--success)",
-                                border: "1px solid rgba(5, 150, 105, 0.25)",
-                                boxShadow: "none",
-                                textDecoration: "none"
-                              }}
-                            >
-                              {t("history.viewReport", "Report")}
-                            </a>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td>{item.predicted_disease}</td>
+                        <td style={{ fontWeight: 600, color: "var(--heading)" }}>{item.predicted_class}</td>
+                        <td className="tabular-nums">{formatConfidence(item.confidence)}</td>
+                        <td>{item.certainty}</td>
+                        <td>
+                          <span className={getRiskBadgeClass(item.risk_level)}>
+                            {item.risk_level}
+                          </span>
+                        </td>
+                        <td className="tabular-nums" style={{ fontSize: "0.82rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                          {formatDate(item.created_at)}
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                            {hasValidPhone && (
+                              <button
+                                type="button"
+                                onClick={() => openTimeline(phoneDisplay, patientDisplay)}
+                                className="action-pill-btn action-pill-btn--teal"
+                              >
+                                {t("history.timelineBtn", "Timeline")}
+                              </button>
+                            )}
+                            {reportHref && (
+                              <a
+                                href={reportHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="action-pill-btn action-pill-btn--green"
+                              >
+                                {t("history.viewReport", "Report")}
+                              </a>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: "16px",
-                flexWrap: "wrap",
-                gap: "12px"
-              }}
-            >
-              <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+            <div className="pagination-bar">
+              <span className="tabular-nums" style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
                 {t("history.showing", "Showing")} {(safePage - 1) * PAGE_SIZE + 1}–
                 {Math.min(safePage * PAGE_SIZE, filteredPredictions.length)} {t("history.of", "of")}{" "}
                 {filteredPredictions.length}
@@ -507,34 +452,18 @@ export default function HistoryPage() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safePage <= 1}
-                  className="primary-btn"
-                  style={{
-                    padding: "8px 14px",
-                    fontSize: "0.84rem",
-                    background: "var(--card-solid)",
-                    color: "var(--text)",
-                    border: "1px solid var(--border)",
-                    boxShadow: "none"
-                  }}
+                  className="secondary-btn secondary-btn--sm"
                 >
                   {t("history.prev", "Previous")}
                 </button>
-                <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                <span className="tabular-nums" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
                   {safePage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={safePage >= totalPages}
-                  className="primary-btn"
-                  style={{
-                    padding: "8px 14px",
-                    fontSize: "0.84rem",
-                    background: "var(--card-solid)",
-                    color: "var(--text)",
-                    border: "1px solid var(--border)",
-                    boxShadow: "none"
-                  }}
+                  className="secondary-btn secondary-btn--sm"
                 >
                   {t("history.next", "Next")}
                 </button>
@@ -547,80 +476,49 @@ export default function HistoryPage() {
       {/* Patient Timeline Modal */}
       {timelinePhone && (
         <div
+          className="modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="patient-timeline-title"
           onClick={closeTimeline}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(9, 14, 23, 0.72)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-            zIndex: 1000
-          }}
         >
-          <div
-            className="card"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "760px",
-              maxHeight: "88vh",
-              overflowY: "auto",
-              background: "var(--card-solid)",
-              border: "1px solid var(--border)"
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "16px" }}>
+          <div className="modal-card modal-card--wide" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
               <div>
-                <h3 id="patient-timeline-title" style={{ margin: "0 0 4px 0", color: "var(--heading)" }}>
+                <h3 id="patient-timeline-title">
                   {t("history.timelineTitle", "Patient Longitudinal Timeline")}
                 </h3>
-                <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--muted)" }}>
-                  {timelinePatientName} · <span style={{ fontFamily: "monospace" }}>{timelinePhone}</span>
+                <p style={{ margin: "4px 0 0", fontSize: "0.88rem", color: "var(--muted)" }}>
+                  {timelinePatientName} — <code>{timelinePhone}</code>
                 </p>
               </div>
               <button
                 type="button"
+                className="icon-btn"
                 onClick={closeTimeline}
                 aria-label={t("common.close", "Close")}
-                style={{
-                  minWidth: "40px",
-                  minHeight: "40px",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  background: "var(--hover-bg)",
-                  color: "var(--text)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
             {timelineLoading ? (
-              <div className="loader-wrap" style={{ padding: "32px" }}>
+              <div className="loader-wrap">
                 <div className="spinner-glow" />
                 <div className="loading-text">{t("history.loadingTimeline", "Loading patient history...")}</div>
               </div>
             ) : timelineError ? (
-              <div className="error-box">{timelineError}</div>
+              <div className="error-box" role="alert">{timelineError}</div>
             ) : timelineRecords.length === 0 ? (
-              <p style={{ color: "var(--muted)" }}>{t("history.noTimeline", "No longitudinal records found for this patient.")}</p>
+              <p style={{ color: "var(--muted)", margin: 0 }}>
+                {t("history.noTimeline", "No longitudinal records found for this patient.")}
+              </p>
             ) : (
-              <div style={{ display: "grid", gap: "20px" }}>
-                {/* Confidence & Risk Trend Chart */}
-                <div style={{ padding: "14px", borderRadius: "12px", border: "1px solid var(--border)", background: "var(--hover-bg)" }}>
-                  <div style={{ fontSize: "0.88rem", fontWeight: 600, marginBottom: "10px", color: "var(--heading)" }}>
+              <div style={{ display: "grid", gap: "18px" }}>
+                <div className="inset-panel">
+                  <div style={{ fontSize: "0.88rem", fontWeight: 700, marginBottom: "10px", color: "var(--heading)" }}>
                     {t("history.trendChartTitle", "Confidence & Risk Index Over Time")}
                   </div>
                   <ResponsiveContainer width="100%" height={210}>
@@ -631,23 +529,23 @@ export default function HistoryPage() {
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "var(--card-solid)",
-                          borderColor: "var(--border)",
+                          borderColor: "var(--border-strong)",
                           borderRadius: "10px",
                           color: "var(--text)",
-                          fontSize: "0.82rem"
+                          fontSize: "0.82rem",
                         }}
                         formatter={(val, name) => [
                           `${val}%`,
                           name === "confidence"
                             ? t("common.confidence", "Confidence")
-                            : t("history.riskIndex", "Risk Index")
+                            : t("history.riskIndex", "Risk Index"),
                         ]}
                       />
                       <Line
                         type="monotone"
                         dataKey="confidence"
                         name="confidence"
-                        stroke="#0891b2"
+                        stroke="var(--primary)"
                         strokeWidth={2.5}
                         dot={{ r: 4 }}
                         activeDot={{ r: 6 }}
@@ -656,7 +554,7 @@ export default function HistoryPage() {
                         type="monotone"
                         dataKey="riskScore"
                         name="riskScore"
-                        stroke="#d97706"
+                        stroke="var(--warning)"
                         strokeWidth={2}
                         strokeDasharray="4 4"
                         dot={{ r: 3 }}
@@ -665,29 +563,15 @@ export default function HistoryPage() {
                   </ResponsiveContainer>
                 </div>
 
-                {/* Chronological Test List */}
-                <div style={{ display: "grid", gap: "10px" }}>
+                <div className="recent-list">
                   {timelineRecords.map((rec) => (
-                    <div
-                      key={rec.id}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: "10px",
-                        padding: "12px 14px",
-                        borderRadius: "10px",
-                        border: "1px solid var(--border)",
-                        background: "var(--hover-bg)"
-                      }}
-                    >
+                    <div key={rec.id} className="inset-panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
                       <div>
-                        <div style={{ fontWeight: 600, color: "var(--heading)", fontSize: "0.92rem" }}>
+                        <div style={{ fontWeight: 700, color: "var(--heading)", fontSize: "0.92rem" }}>
                           {rec.predicted_disease} — {rec.predicted_class}
                         </div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-                          {formatDate(rec.created_at)} · {t("common.confidence", "Confidence")}: {formatConfidence(rec.confidence)}
+                        <div className="tabular-nums" style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "2px" }}>
+                          {formatDate(rec.created_at)} | {t("common.confidence", "Confidence")}: {formatConfidence(rec.confidence)}
                         </div>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -697,7 +581,7 @@ export default function HistoryPage() {
                             href={resolveServerUrl(rec.report_url)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ fontSize: "0.82rem", fontWeight: 600 }}
+                            className="action-pill-btn action-pill-btn--green"
                           >
                             PDF
                           </a>

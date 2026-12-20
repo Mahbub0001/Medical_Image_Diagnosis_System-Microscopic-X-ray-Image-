@@ -4,14 +4,14 @@ import { api } from "../api/client";
 import { useLanguage } from "../utils/i18n";
 
 const DISEASE_COLORS = {
-  Malaria: "#dc2626",       // Diagnostic Red
-  Anemia: "#d97706",        // Clinical Amber
-  Leukemia: "#4f46e5",      // Indigo
-  "Lung X-Ray": "#059669",  // Diagnostic Emerald
-  Normal: "#0891b2"         // Clinical Teal
+  Malaria: "#DC2626",
+  Anemia: "#D97706",
+  Leukemia: "#6366F1",
+  "Lung X-Ray": "#059669",
+  Normal: "#0891B2",
 };
 
-const FALLBACK_COLORS = ["#0891b2", "#059669", "#d97706", "#dc2626", "#4f46e5"];
+const FALLBACK_COLORS = ["#0891B2", "#059669", "#D97706", "#DC2626", "#6366F1"];
 
 const getSliceColor = (name, index) => {
   if (DISEASE_COLORS[name]) return DISEASE_COLORS[name];
@@ -51,7 +51,7 @@ export default function PredictionSummaryChart() {
           { name: "Malaria", value: summary.malaria_cases || 0 },
           { name: "Anemia", value: summary.anemia_cases || 0 },
           { name: "Leukemia", value: summary.leukemia_cases || 0 },
-          { name: "Lung X-Ray", value: summary.lung_cases || 0 }
+          { name: "Lung X-Ray", value: summary.lung_cases || 0 },
         ].filter((d) => d.value > 0);
         setData(fallback);
       } else {
@@ -70,8 +70,10 @@ export default function PredictionSummaryChart() {
   if (loading) {
     return (
       <div className="card chart-card" aria-busy="true">
-        <h3>{title}</h3>
-        <p style={{ color: "var(--muted)" }}>{t("common.loading", "Loading chart data...")}</p>
+        <h3 className="section-heading">{title}</h3>
+        <p style={{ color: "var(--muted)", margin: 0, fontSize: "0.9rem" }}>
+          {t("common.loading", "Loading...")}
+        </p>
       </div>
     );
   }
@@ -79,10 +81,21 @@ export default function PredictionSummaryChart() {
   if (data.length === 0 || data.every((d) => d.value === 0)) {
     return (
       <div className="card chart-card">
-        <h3>{title}</h3>
-        <p style={{ color: "var(--muted)" }}>
+        <h3 className="section-heading">{title}</h3>
+        <div
+          className="inset-panel"
+          style={{
+            flex: 1,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            color: "var(--muted)",
+            fontSize: "0.9rem",
+          }}
+        >
           {t("chart.empty", "No predictions recorded yet. Run a diagnostic scan to view distribution.")}
-        </p>
+        </div>
       </div>
     );
   }
@@ -91,23 +104,23 @@ export default function PredictionSummaryChart() {
 
   return (
     <div className="card chart-card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "8px" }}>
-        <h3 style={{ margin: 0 }}>{title}</h3>
-        <span style={{ fontSize: "0.8rem", color: "var(--muted)", fontWeight: 600 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px", marginBottom: "8px" }}>
+        <h3 className="section-heading" style={{ margin: 0 }}>{title}</h3>
+        <span className="tabular-nums" style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
           {total} {t("chart.total", "total")}
         </span>
       </div>
-      <div className="chart-wrap" role="img" aria-label={title}>
-        <ResponsiveContainer width="100%" height={270}>
+      <div className="chart-wrap" role="img" aria-label={`${title}: ${data.map((d) => `${d.name} ${d.value}`).join(", ")}`}>
+        <ResponsiveContainer width="100%" height={256}>
           <PieChart>
             <Pie
               data={data}
               dataKey="value"
               nameKey="name"
               cx="50%"
-              cy="48%"
+              cy="47%"
               innerRadius={52}
-              outerRadius={84}
+              outerRadius={82}
               paddingAngle={3}
             >
               {data.map((entry, index) => (
@@ -123,10 +136,10 @@ export default function PredictionSummaryChart() {
               formatter={(value, name) => [`${value} (${Math.round((value / total) * 100)}%)`, name]}
               contentStyle={{
                 backgroundColor: "var(--card-solid)",
-                borderColor: "var(--border)",
+                borderColor: "var(--border-strong)",
                 borderRadius: "10px",
                 color: "var(--text)",
-                fontSize: "0.85rem"
+                fontSize: "0.85rem",
               }}
               itemStyle={{ color: "var(--text)" }}
             />

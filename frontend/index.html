@@ -6,6 +6,19 @@
     <meta name="theme-color" content="#090E17" />
     <meta name="color-scheme" content="dark light" />
     <title>BioLens - Clinical AI Decision Support</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", theme === "light" ? "#F0FDFA" : "#090E17");
+          var lang = localStorage.getItem("biolens_lang");
+          if (lang === "bn" || lang === "en") document.documentElement.lang = lang;
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

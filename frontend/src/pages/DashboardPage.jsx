@@ -47,37 +47,69 @@ export default function DashboardPage() {
       title: t("dashboard.actionBloodTitle", "Blood Smear Analysis"),
       desc: t("dashboard.actionBloodDesc", "Screen peripheral blood smears for Malaria, Anemia, or Leukemia."),
       cta: t("dashboard.startBlood", "Start Blood Smear"),
-      accent: "#0891b2",
+      accent: "var(--mod-blood)",
+      soft: "var(--primary-soft)",
+      border: "var(--primary-border)",
       icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 22a7 7 0 0 0 7-7c0-4.3-7-13-7-13S5 10.7 5 15a7 7 0 0 0 7 7z" />
         </svg>
-      )
+      ),
     },
     {
       to: "/lung",
       title: t("dashboard.actionLungTitle", "Lung X-Ray Classifier"),
       desc: t("dashboard.actionLungDesc", "Evaluate chest radiographs for Pneumonia, Tuberculosis, or Normal lungs."),
       cta: t("dashboard.startLung", "Start Lung X-Ray"),
-      accent: "#059669",
+      accent: "var(--mod-lung)",
+      soft: "var(--success-soft)",
+      border: "var(--success-border)",
       icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m0-12.5c-2.2 0-4.2 1.1-5.4 3.1-1.3 2.2-1.8 5.2-1.6 7.8.1 1.1 1 2.1 2.1 2.1h2.4c.8 0 1.5-.7 1.5-1.5v-8m1-4c2.2 0 4.2 1.1 5.4 3.1 1.3 2.2 1.8 5.2 1.6 7.8-.1 1.1-1 2.1-2.1 2.1h-2.4c-.8 0-1.5-.7-1.5-1.5v-8" />
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v9" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.5 0-3-1-4.5-1C4.5 7 3 9.5 3 13c0 4 2 7 5 7 2 0 3-1.5 3-4V9" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c1.5 0 3-1 4.5-1C19.5 7 21 9.5 21 13c0 4-2 7-5 7-2 0-3-1.5-3-4V9" />
         </svg>
-      )
+      ),
     },
     {
       to: "/models",
       title: t("dashboard.actionModelsTitle", "AI Architecture & Validation"),
       desc: t("dashboard.actionModelsDesc", "Inspect the 2-stage routing pipeline, quality gates, and Grad-CAM XAI."),
       cta: t("dashboard.viewValidation", "View AI Validation"),
-      accent: "#4f46e5",
+      accent: "var(--mod-models)",
+      soft: "var(--indigo-soft)",
+      border: "var(--indigo-border)",
       icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="m9 12 2 2 4-4" />
         </svg>
-      )
-    }
+      ),
+    },
+  ];
+
+  const modalities = [
+    {
+      name: t("disease.malaria", "Malaria"),
+      color: "var(--mod-malaria)",
+      desc: t("dashboard.malariaInfo", "Detects Plasmodium-parasitized vs. uninfected erythrocytes in thin blood smears."),
+    },
+    {
+      name: t("disease.anemia", "Anemia"),
+      color: "var(--mod-anemia)",
+      desc: t("dashboard.anemiaInfo", "Evaluates red blood cell morphology for signs of anemic vs. normal profiles."),
+    },
+    {
+      name: t("disease.leukemia", "Leukemia"),
+      color: "var(--mod-leukemia)",
+      desc: t("dashboard.leukemiaInfo", "Classifies acute lymphoblastic leukemia stages (Benign, Early, Pre, Pro)."),
+    },
+    {
+      name: t("disease.lungXray", "Lung X-Ray"),
+      color: "var(--mod-lung)",
+      desc: t("dashboard.lungInfo", "Screens chest radiographs for Normal, Pneumonia, or Tuberculosis patterns."),
+    },
   ];
 
   return (
@@ -89,65 +121,26 @@ export default function DashboardPage() {
 
       <StatsCards />
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-          gap: "16px",
-          marginBottom: "24px"
-        }}
-      >
+      <section className="quick-actions-grid" aria-label="Quick screening actions">
         {quickActions.map((action) => (
           <Link
             key={action.to}
             to={action.to}
-            className="card"
+            className="action-card"
             style={{
-              textDecoration: "none",
-              color: "inherit",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: "14px",
-              borderTop: `3px solid ${action.accent}`,
-              minHeight: "148px"
+              "--card-accent": action.accent,
+              "--card-accent-soft": action.soft,
+              "--card-accent-border": action.border,
             }}
           >
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
-              <div
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "10px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: `${action.accent}18`,
-                  color: action.accent,
-                  flexShrink: 0
-                }}
-              >
-                {action.icon}
-              </div>
+            <div className="action-card__head">
+              <div className="action-card__icon">{action.icon}</div>
               <div>
-                <h3 style={{ margin: "0 0 4px 0", fontSize: "1.02rem", color: "var(--heading)" }}>
-                  {action.title}
-                </h3>
-                <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--muted)", lineHeight: 1.45 }}>
-                  {action.desc}
-                </p>
+                <h3 className="action-card__title">{action.title}</h3>
+                <p className="action-card__desc">{action.desc}</p>
               </div>
             </div>
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                color: action.accent
-              }}
-            >
+            <span className="action-card__cta">
               {action.cta}
               <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
@@ -155,68 +148,68 @@ export default function DashboardPage() {
             </span>
           </Link>
         ))}
-      </div>
+      </section>
 
       <div className="dashboard-grid">
         <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-            <h3 style={{ margin: 0 }}>{t("dashboard.recentPrediction", "Latest Diagnostic Result")}</h3>
-            <Link to="/history" style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
+            <h3 className="section-heading" style={{ margin: 0 }}>
+              {t("dashboard.recentPrediction", "Latest Diagnostic Result")}
+            </h3>
+            <Link to="/history" style={{ fontSize: "0.84rem", fontWeight: 600 }}>
               {t("dashboard.viewAllHistory", "View all")}
             </Link>
           </div>
+
           {loading ? (
-            <p style={{ color: "var(--muted)" }}>{t("common.loading", "Loading...")}</p>
+            <p style={{ color: "var(--muted)", margin: 0 }}>{t("common.loading", "Loading...")}</p>
           ) : latest ? (
-            <div style={{ display: "grid", gap: "10px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                <span style={{ fontWeight: 700, fontSize: "1.05rem", color: "var(--heading)" }}>
-                  {latest.predicted_disease} — {latest.predicted_class}
-                </span>
-                <span className={getRiskBadgeClass(latest.risk_level)}>{latest.risk_level}</span>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontSize: "0.88rem" }}>
-                <div>
-                  <span style={{ color: "var(--muted)" }}>{t("common.patient", "Patient")}: </span>
-                  <strong>{latest.patient_name || "User"}</strong>
+            <div style={{ display: "grid", gap: "14px" }}>
+              <div className="inset-panel">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
+                  <span style={{ fontWeight: 700, fontSize: "1.02rem", color: "var(--heading)" }}>
+                    {latest.predicted_disease} — {latest.predicted_class}
+                  </span>
+                  <span className={getRiskBadgeClass(latest.risk_level)}>{latest.risk_level}</span>
                 </div>
-                <div>
-                  <span style={{ color: "var(--muted)" }}>{t("common.confidence", "Confidence")}: </span>
-                  <strong>{formatConfidence(latest.confidence)}</strong>
-                </div>
-                <div>
-                  <span style={{ color: "var(--muted)" }}>{t("common.certainty", "Certainty")}: </span>
-                  <strong>{latest.certainty || "N/A"}</strong>
-                </div>
-                <div>
-                  <span style={{ color: "var(--muted)" }}>{t("common.date", "Date")}: </span>
-                  <span>{latest.created_at ? new Date(latest.created_at).toLocaleDateString() : "N/A"}</span>
+                <div className="finding-kv-list">
+                  <div className="finding-kv">
+                    <span className="finding-kv__label">{t("common.patient", "Patient")}</span>
+                    <span className="finding-kv__val">{latest.patient_name || "User"}</span>
+                  </div>
+                  <div className="finding-kv">
+                    <span className="finding-kv__label">{t("common.confidence", "Confidence")}</span>
+                    <span className="finding-kv__val">{formatConfidence(latest.confidence)}</span>
+                  </div>
+                  <div className="finding-kv">
+                    <span className="finding-kv__label">{t("common.certainty", "Certainty")}</span>
+                    <span className="finding-kv__val">{latest.certainty || "N/A"}</span>
+                  </div>
+                  <div className="finding-kv">
+                    <span className="finding-kv__label">{t("common.date", "Date")}</span>
+                    <span className="finding-kv__val">
+                      {latest.created_at ? new Date(latest.created_at).toLocaleDateString() : "N/A"}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {recentPredictions.length > 1 && (
-                <div style={{ borderTop: "1px solid var(--border)", paddingTop: "10px", marginTop: "4px" }}>
-                  <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--muted)", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                <div>
+                  <div style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--muted)", marginBottom: "8px" }}>
                     {t("dashboard.recentActivity", "Earlier Scans")}
                   </div>
-                  <div style={{ display: "grid", gap: "6px" }}>
-                    {recentPredictions.slice(1, 4).map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          fontSize: "0.83rem",
-                          padding: "6px 8px",
-                          borderRadius: "8px",
-                          background: "var(--hover-bg)"
-                        }}
-                      >
-                        <span>
-                          <strong>{item.predicted_disease}</strong>: {item.predicted_class}
+                  <div className="recent-list">
+                    {recentPredictions.slice(1, 5).map((item) => (
+                      <div key={item.id} className="recent-row">
+                        <span className="recent-row__title">
+                          {item.predicted_disease}:{" "}
+                          <span style={{ fontWeight: 500, color: "var(--text)" }}>{item.predicted_class}</span>
                         </span>
-                        <span style={{ color: "var(--muted)" }}>{formatConfidence(item.confidence)}</span>
+                        <div className="recent-row__meta">
+                          <span>{formatConfidence(item.confidence)}</span>
+                          <span className={getRiskBadgeClass(item.risk_level)}>{item.risk_level}</span>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -224,36 +217,36 @@ export default function DashboardPage() {
               )}
             </div>
           ) : (
-            <p style={{ color: "var(--muted)" }}>
-              {t("dashboard.noPredictions", "No predictions recorded yet. Start a Blood Smear or Lung X-Ray scan.")}
-            </p>
+            <div className="inset-panel" style={{ textAlign: "center", padding: "28px 18px" }}>
+              <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: "0.9rem" }}>
+                {t("dashboard.noPredictions", "No predictions recorded yet. Start a Blood Smear or Lung X-Ray scan.")}
+              </p>
+              <Link to="/upload" className="primary-btn">
+                {t("dashboard.startBlood", "Start Blood Smear")}
+              </Link>
+            </div>
           )}
         </div>
 
         <PredictionSummaryChart />
-
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>{t("dashboard.supportedModalities", "Supported Screening Modalities")}</h3>
-          <ul style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "10px", fontSize: "0.9rem", lineHeight: 1.5 }}>
-            <li>
-              <strong>{t("disease.malaria", "Malaria")}:</strong>{" "}
-              {t("dashboard.malariaInfo", "Detects Plasmodium-parasitized vs. uninfected erythrocytes in thin blood smears.")}
-            </li>
-            <li>
-              <strong>{t("disease.anemia", "Anemia")}:</strong>{" "}
-              {t("dashboard.anemiaInfo", "Evaluates red blood cell morphology for signs of anemic vs. normal profiles.")}
-            </li>
-            <li>
-              <strong>{t("disease.leukemia", "Leukemia")}:</strong>{" "}
-              {t("dashboard.leukemiaInfo", "Classifies acute lymphoblastic leukemia stages (Benign, Early, Pre, Pro).")}
-            </li>
-            <li>
-              <strong>{t("disease.lungXray", "Lung X-Ray")}:</strong>{" "}
-              {t("dashboard.lungInfo", "Screens chest radiographs for Normal, Pneumonia, or Tuberculosis patterns.")}
-            </li>
-          </ul>
-        </div>
       </div>
+
+      <section className="card" aria-label={t("dashboard.supportedModalities", "Supported Screening Modalities")}>
+        <h3 className="section-heading">
+          {t("dashboard.supportedModalities", "Supported Screening Modalities")}
+        </h3>
+        <div className="modality-strip">
+          {modalities.map((mod) => (
+            <div key={mod.name} className="modality-item">
+              <div className="modality-item__head">
+                <span aria-hidden="true" className="stat-card__dot" style={{ backgroundColor: mod.color }} />
+                <span>{mod.name}</span>
+              </div>
+              <p className="modality-item__desc">{mod.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

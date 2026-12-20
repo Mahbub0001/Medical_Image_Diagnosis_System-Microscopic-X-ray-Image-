@@ -3,11 +3,11 @@ import { api } from "../api/client";
 import { useLanguage } from "../utils/i18n";
 
 const PALETTE = {
-  total: "#0891b2",    // Clinical Teal
-  malaria: "#dc2626",  // Diagnostic Red
-  anemia: "#d97706",   // Clinical Amber
-  leukemia: "#4f46e5", // Indigo
-  lung: "#059669"      // Diagnostic Emerald
+  total: "var(--primary)",
+  malaria: "var(--mod-malaria)",
+  anemia: "var(--mod-anemia)",
+  leukemia: "var(--mod-leukemia)",
+  lung: "var(--mod-lung)",
 };
 
 export default function StatsCards() {
@@ -17,7 +17,7 @@ export default function StatsCards() {
     malaria_cases: 0,
     anemia_cases: 0,
     leukemia_cases: 0,
-    lung_cases: 0
+    lung_cases: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -41,7 +41,7 @@ export default function StatsCards() {
         malaria_cases: data.malaria_cases || 0,
         anemia_cases: data.anemia_cases || 0,
         leukemia_cases: data.leukemia_cases || 0,
-        lung_cases: data.lung_cases || 0
+        lung_cases: data.lung_cases || 0,
       });
     } catch (err) {
       console.error("Error fetching stats:", err);
@@ -53,88 +53,51 @@ export default function StatsCards() {
   const items = [
     {
       key: "total",
-      title: t("stats.totalTests", "Total Diagnostic Tests"),
+      title: t("stats.totalTests", "Total Screenings"),
       value: stats.total_predictions,
-      color: PALETTE.total
+      color: PALETTE.total,
     },
     {
       key: "malaria",
       title: t("stats.malariaCases", "Malaria Smears"),
       value: stats.malaria_cases,
-      color: PALETTE.malaria
+      color: PALETTE.malaria,
     },
     {
       key: "anemia",
       title: t("stats.anemiaCases", "Anemia Smears"),
       value: stats.anemia_cases,
-      color: PALETTE.anemia
+      color: PALETTE.anemia,
     },
     {
       key: "leukemia",
       title: t("stats.leukemiaCases", "Leukemia Smears"),
       value: stats.leukemia_cases,
-      color: PALETTE.leukemia
+      color: PALETTE.leukemia,
     },
     {
       key: "lung",
       title: t("stats.lungCases", "Lung X-Ray Scans"),
       value: stats.lung_cases,
-      color: PALETTE.lung
-    }
+      color: PALETTE.lung,
+    },
   ];
 
-  if (loading) {
-    return (
-      <div className="stats-grid" aria-busy="true">
-        {items.map((item) => (
-          <div
-            className="card stat-card"
-            key={item.key}
-            style={{ borderLeft: `3px solid ${item.color}`, minHeight: "92px" }}
-          >
-            <div className="muted">{item.title}</div>
-            <div className="stat-value" style={{ opacity: 0.4 }}>—</div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div className="stats-grid">
-      {items.map((item, index) => (
-        <div
-          className="card stat-card"
-          key={item.key}
-          style={{
-            animation: "fadeUp 0.4s ease-out both",
-            animationDelay: `${index * 0.06}s`,
-            borderLeft: `3px solid ${item.color}`
-          }}
-        >
-          <div
-            className="muted"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              fontSize: "0.85rem",
-              fontWeight: 600
-            }}
-          >
+    <div className="stats-grid" aria-busy={loading}>
+      {items.map((item) => (
+        <div className="stat-card" key={item.key}>
+          <div className="stat-card__label">
             <span
               aria-hidden="true"
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                backgroundColor: item.color,
-                flexShrink: 0
-              }}
+              className="stat-card__dot"
+              style={{ backgroundColor: item.color }}
             />
-            {item.title}
+            <span>{item.title}</span>
           </div>
-          <div className="stat-value">{item.value}</div>
+          <div className={loading ? "stat-value stat-value--skeleton" : "stat-value"}>
+            {loading ? "—" : item.value}
+          </div>
         </div>
       ))}
     </div>

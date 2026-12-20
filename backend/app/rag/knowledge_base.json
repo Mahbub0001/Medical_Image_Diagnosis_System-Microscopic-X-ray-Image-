@@ -1,0 +1,194 @@
+[
+  {
+    "id": "malaria_confirm_01",
+    "disease": "Malaria",
+    "topic": "Confirmatory Testing & Diagnosis",
+    "source": "WHO Guidelines for Malaria (2023)",
+    "source_url": "https://www.who.int/publications/i/item/guidelines-for-malaria",
+    "text": "All suspected malaria cases should be confirmed by parasitological testing before treatment whenever possible. Accepted gold-standard confirmatory tests are quality-assured light microscopy (thick and thin peripheral blood smears) to identify Plasmodium species and parasite density, or rapid diagnostic tests (RDTs) detecting histidine-rich protein 2 (HRP2) or Plasmodium lactate dehydrogenase (pLDH). Automated AI smear screening is a triage aid and must never replace laboratory confirmation."
+  },
+  {
+    "id": "malaria_morph_01",
+    "disease": "Malaria",
+    "topic": "Parasitized RBC Morphology",
+    "source": "CDC DPDx — Malaria Diagnostic Procedures",
+    "source_url": "https://www.cdc.gov/dpdx/malaria/index.html",
+    "text": "On Giemsa-stained thin blood smears, Plasmodium-parasitized red blood cells (RBCs) typically show intracellular chromatin dots (dark purple/red) with delicate blue cytoplasmic rings (early ring-form trophozoites), growing trophozoites, schizonts, or banana/crescent-shaped gametocytes (characteristic of P. falciparum). High CNN/Grad-CAM activation over localized RBC clusters commonly corresponds to these dark intracellular inclusions, though staining artifacts, platelets overlying RBCs, or Howell-Jolly bodies can mimic parasites."
+  },
+  {
+    "id": "malaria_urgent_01",
+    "disease": "Malaria",
+    "topic": "Severity Red Flags & Urgent Care",
+    "source": "WHO Guidelines for Malaria — Severe Malaria",
+    "source_url": "https://www.who.int/publications/i/item/guidelines-for-malaria",
+    "text": "If a parasitized malaria smear is accompanied by warning symptoms such as high persistent fever, altered consciousness, confusion, seizures, severe prostration, persistent vomiting, respiratory distress, jaundice, dark urine, or severe anemia, urgent hospital evaluation is required immediately. Severe Plasmodium falciparum malaria is a medical emergency that can progress rapidly without prompt parenteral antimalarial therapy."
+  },
+  {
+    "id": "malaria_uninfected_01",
+    "disease": "Malaria",
+    "topic": "Negative / Uninfected Smear Interpretation",
+    "source": "CDC Malaria Diagnosis & Treatment",
+    "source_url": "https://www.cdc.gov/dpdx/malaria/index.html",
+    "text": "An 'Uninfected' classification indicates no convincing intracellular Plasmodium parasites were detected by the model in the uploaded smear field. However, low-density parasitemia or poorly stained/out-of-focus fields can produce false negatives. When clinical suspicion remains high (e.g., fever with recent exposure in an endemic area), guidelines recommend repeating thick and thin blood smears every 12 to 24 hours for up to three sets and performing an RDT."
+  },
+  {
+    "id": "anemia_confirm_01",
+    "disease": "Anemia",
+    "topic": "Confirmatory Laboratory Workup",
+    "source": "WHO Guideline on Haemoglobin Cutoffs (2024)",
+    "source_url": "https://www.who.int/publications/i/item/9789240088542",
+    "text": "Anemia cannot be definitively diagnosed or classified from a single microscopic field image alone. Confirmatory testing requires a Complete Blood Count (CBC) including hemoglobin (Hb), hematocrit, mean corpuscular volume (MCV), mean corpuscular hemoglobin (MCH), red cell distribution width (RDW), and reticulocyte count. Further etiology testing typically includes serum ferritin/iron panel, vitamin B12, folate, and hemoglobin electrophoresis if microcytic or hemolytic anemia is suspected."
+  },
+  {
+    "id": "anemia_morph_01",
+    "disease": "Anemia",
+    "topic": "Anemic RBC Morphology on Blood Smear",
+    "source": "ASH Education Program — Peripheral Blood Smear",
+    "source_url": "https://www.hematology.org/education/patients/anemia",
+    "text": "Peripheral smear features associated with anemia include increased central pallor (hypochromia, >1/3 of RBC diameter), smaller cell size (microcytosis) typical of iron deficiency or thalassemia, enlarged oval cells (macrocytosis) in B12/folate deficiency, marked size variation (anisocytosis), shape variation (poikilocytosis), target cells, or teardrop cells. Grad-CAM hotspots commonly highlight pale, irregular, or sparsely distributed RBC clusters."
+  },
+  {
+    "id": "anemia_normal_01",
+    "disease": "Anemia",
+    "topic": "Normal RBC Smear Interpretation",
+    "source": "ASH — Evaluating Erythrocyte Morphology",
+    "source_url": "https://www.hematology.org/education/patients/anemia",
+    "text": "A 'Normal' blood smear screening suggests RBCs appear uniform in size, shape, and hemoglobinization with a normal central pallor of approximately one-third the cell diameter. Because mild or early anemia may show subtle visual changes or coexist with normal morphology (normocytic normochromic anemia), symptomatic patients (fatigue, pallor, dyspnea, dizziness) should still confirm hemoglobin levels with a standard CBC."
+  },
+  {
+    "id": "anemia_differential_01",
+    "disease": "Anemia",
+    "topic": "Common Causes & Clinical Context",
+    "source": "WHO Anemia Fact Sheet",
+    "source_url": "https://www.who.int/news-room/fact-sheets/detail/anaemia",
+    "text": "The most common global causes of anemia include nutritional deficiencies (especially iron, folate, vitamin B12), chronic inflammation, blood loss, inherited hemoglobinopathies (such as thalassemia and sickle cell disease), and parasitic infections including malaria and hookworm. Management depends entirely on identifying the underlying cause through clinician-guided laboratory testing rather than starting empiric supplements alone."
+  },
+  {
+    "id": "leukemia_stages_01",
+    "disease": "Leukemia",
+    "topic": "ALL Blast Categories (Benign, Early, Pre, Pro)",
+    "source": "WHO Classification of Haematolymphoid Tumours (5th Ed.)",
+    "source_url": "https://www.who.int/publications/i/item/9789240066847",
+    "text": "In the BioLens Acute Lymphoblastic Leukemia (ALL) morphology panel, four categories are distinguished: Benign (hematogones/normal lymphoid precursors resembling blasts), Early (early precursor lymphoblasts, Early Pre-B ALL), Pre (Pre-B ALL blasts), and Pro (Pro-B ALL blasts). Morphologic similarity between benign hematogones and malignant lymphoblasts is a known diagnostic challenge, so any Early, Pre, or Pro prediction warrants prompt specialist hematology review."
+  },
+  {
+    "id": "leukemia_confirm_01",
+    "disease": "Leukemia",
+    "topic": "Confirmatory Workup for Suspected Leukemia",
+    "source": "NCCN Clinical Practice Guidelines — ALL",
+    "source_url": "https://www.nccn.org/guidelines/category_1",
+    "text": "A peripheral smear AI prediction suggesting Early, Pre, or Pro leukemia is strictly a screening flag, not a diagnosis. Definitive diagnosis requires urgent hematology/oncology referral for a CBC with manual differential, peripheral smear review by a hematopathologist, bone marrow aspiration and biopsy, multiparameter flow cytometry immunophenotyping, and cytogenetic/molecular testing (such as FISH or PCR for BCR-ABL1 and other markers)."
+  },
+  {
+    "id": "leukemia_morph_01",
+    "disease": "Leukemia",
+    "topic": "Lymphoblast Morphology Features",
+    "source": "ASH — Acute Lymphoblastic Leukemia Overview",
+    "source_url": "https://www.hematology.org/education/patients/blood-cancers/leukemia",
+    "text": "Lymphoblasts typically display a high nuclear-to-cytoplasmic (N:C) ratio, round-to-oval or slightly cleaved nuclei, fine/immature chromatin, inconspicuous or small nucleoli, and scant basophilic cytoplasm without granules. Grad-CAM activation maps on leukemia smears typically concentrate directly on the nucleus and cytoplasm boundary of the stained white blood cell (WBC) blasts."
+  },
+  {
+    "id": "leukemia_benign_01",
+    "disease": "Leukemia",
+    "topic": "Benign Finding Interpretation",
+    "source": "WHO Classification of Haematolymphoid Tumours (5th Ed.)",
+    "source_url": "https://www.who.int/publications/i/item/9789240066847",
+    "text": "A 'Benign' classification indicates the model considers the WBC morphology consistent with non-malignant hematogones or normal precursor cells rather than Early/Pre/Pro leukemic blasts. Because reactive lymphocytosis and early hematologic disorders can mimic benign patterns on a single field, persistent unexplained symptoms (fever, easy bruising, bone pain, fatigue, lymphadenopathy) warrant a CBC and clinician evaluation."
+  },
+  {
+    "id": "lung_pneumonia_01",
+    "disease": "Lung X-Ray",
+    "topic": "Pneumonia Chest X-Ray & Confirmation",
+    "source": "ATS/IDSA Community-Acquired Pneumonia Guidelines",
+    "source_url": "https://www.thoracic.org/statements/",
+    "text": "On chest radiographs (CXR), pneumonia typically presents as focal or multifocal airspace consolidation, lobar opacity, patchy infiltrates, or air bronchograms. Diagnosis requires correlating imaging with clinical symptoms (fever, cough, sputum production, dyspnea, pleuritic pain, oxygen saturation) and targeted laboratory tests such as CBC, CRP/procalcitonin, and sputum/blood cultures in moderate-to-severe cases. A qualified radiologist should confirm the radiograph."
+  },
+  {
+    "id": "lung_tb_01",
+    "disease": "Lung X-Ray",
+    "topic": "Tuberculosis CXR & WHO Confirmatory Testing",
+    "source": "WHO Consolidated Guidelines on Tuberculosis — Diagnosis",
+    "source_url": "https://www.who.int/publications/i/item/9789240029415",
+    "text": "Pulmonary tuberculosis (TB) on chest X-ray classically involves upper-lobe or apical infiltrates, fibronodular opacities, cavitation, pleural effusion, or hilar lymphadenopathy — though atypical lower-lobe patterns occur in immunocompromised patients. Chest X-ray alone is a screening tool and cannot confirm TB; WHO guidelines recommend rapid molecular testing (Xpert MTB/RIF Ultra) on sputum, alongside sputum AFB smear/culture, and prompt respiratory evaluation for patients with persistent cough (>2 weeks), night sweats, fever, or weight loss."
+  },
+  {
+    "id": "lung_normal_01",
+    "disease": "Lung X-Ray",
+    "topic": "Normal Chest Radiograph Limitations",
+    "source": "WHO Chest Radiography in TB & Respiratory Screening",
+    "source_url": "https://www.who.int/publications/i/item/9789240029415",
+    "text": "A 'Normal' CXR prediction indicates clear bilateral lung fields without prominent consolidation or focal opacity detected by the model. However, early pneumonia, subtle interstitial disease, small nodules, or retrocardiac lesions may not be reliably visible on a single 2D radiograph or compressed photo. If symptoms persist or worsen (shortness of breath, fever, chest pain, hemoptysis), formal radiologist review and clinical follow-up are required."
+  },
+  {
+    "id": "lung_quality_01",
+    "disease": "Lung X-Ray",
+    "topic": "Radiograph Quality & Common Confounders",
+    "source": "ACR Practice Parameter — Chest Radiography",
+    "source_url": "https://www.acr.org/Clinical-Resources/Practice-Parameters-and-Technical-Standards",
+    "text": "Chest X-ray AI interpretation can be affected by image rotation, poor inspiration, under- or over-exposure, glare from photographing a physical film, overlying ECG leads/tubes, or cardiomegaly. When Grad-CAM highlights the image border, diaphragm edge, text markers, or clavicle rather than the lung parenchyma, the prediction may rely on spurious cues and should be manually reviewed by a radiologist."
+  },
+  {
+    "id": "xai_gradcam_01",
+    "disease": "General",
+    "topic": "Understanding Grad-CAM & Top-K Focus Regions",
+    "source": "BioLens XAI Guide — Grad-CAM (Selvaraju et al.)",
+    "source_url": "https://arxiv.org/abs/1610.02391",
+    "text": "Grad-CAM (Gradient-weighted Class Activation Mapping) computes gradients of the predicted class score with respect to the final convolutional feature maps to highlight which spatial regions most influenced the model's decision. BioLens extracts the top 3 connected activation hotspots (using connected-component labeling with a mean-activation threshold) and displays them as normalized bounding boxes with relative activation percentages and location labels (e.g., upper-left, lower-right, center)."
+  },
+  {
+    "id": "xai_fliptest_01",
+    "disease": "General",
+    "topic": "Understanding the Occlusion Flip Test",
+    "source": "BioLens XAI Guide — Occlusion Sensitivity (Zeiler & Fergus)",
+    "source_url": "https://arxiv.org/abs/1311.2901",
+    "text": "The Occlusion Flip Test verifies whether the model genuinely used the highlighted Grad-CAM focus regions. BioLens blacks out (occludes) the top focus region(s) and re-runs inference on the masked image, measuring how much the original predicted class probability drops. A drop of 15 percentage points or more — or a class flip to a different diagnosis — produces a 'CONFIRMED' verdict (spatially anchored decision). A small drop produces a 'DIFFUSE' verdict, indicating the model relied on broader whole-field context."
+  },
+  {
+    "id": "xai_confidence_01",
+    "disease": "General",
+    "topic": "Confidence, Certainty & Risk Levels",
+    "source": "BioLens Screening Policy & Calibration Guide",
+    "source_url": "https://www.fda.gov/medical-devices/software-medical-device-samd/artificial-intelligence-and-machine-learning-aiml-enabled-medical-devices",
+    "text": "BioLens reports model softmax confidence alongside three qualitative bands: High certainty (>= 85%), Medium certainty (60–84.9%), and Low certainty (< 60%). Risk levels are mapped as Low Risk for benign/normal/uninfected predictions, High Risk for abnormal predictions >= 90%, Moderate Risk for abnormal predictions 70–89.9%, and Review Needed for abnormal predictions < 70%. High softmax confidence reflects strong similarity to training patterns, NOT a 100% guarantee of clinical truth; out-of-distribution smears or poor image focus can still yield misleadingly high scores."
+  },
+  {
+    "id": "xai_limits_01",
+    "disease": "General",
+    "topic": "Screening Limitations & Clinical Safety",
+    "source": "WHO Guidance — Ethics & Governance of AI for Health",
+    "source_url": "https://www.who.int/publications/i/item/9789240029200",
+    "text": "BioLens is an AI-assisted preliminary screening and decision-support platform designed for research and triage — it is NOT a standalone medical diagnostic device and cannot prescribe treatment or medication dosages. All results (both positive and negative) must be interpreted in context with patient history, symptoms, and confirmatory laboratory or radiology testing by a qualified physician, hematopathologist, or radiologist."
+  },
+  {
+    "id": "xai_image_quality_01",
+    "disease": "General",
+    "topic": "Blood Smear & Photo Quality Checklist",
+    "source": "CDC — Blood Smear Preparation & Quality",
+    "source_url": "https://www.cdc.gov/dpdx/malaria/index.html",
+    "text": "Accurate microscopic AI analysis depends heavily on proper slide focus (sharp cell edges), balanced Giemsa/Wright staining, monolayer field selection (avoiding overly thick or clumped RBCs), even illumination without heavy shadows or camera glare, and adequate resolution. Blurry images, cropped artifacts, or staining debris can lower certainty or cause false-positive hotspot activations."
+  },
+  {
+    "id": "general_nextsteps_01",
+    "disease": "General",
+    "topic": "Recommended Patient Next Steps",
+    "source": "BioLens Clinical Workflow Guide",
+    "source_url": "https://www.who.int/publications/i/item/9789240029200",
+    "text": "After receiving a BioLens screening result: (1) Download the QR-verified PDF report containing the class probabilities, Grad-CAM heatmap, and Clinician Note; (2) Share it with a licensed doctor or pathologist for confirmatory lab tests (e.g., RDT/microscopy for malaria, CBC/iron panel for anemia, CBC/flow cytometry for suspected leukemia, or radiologist/GeneXpert review for chest X-ray); (3) Never start, stop, or adjust prescription medications based solely on an automated screening score; (4) Seek urgent medical care if severe symptoms are present."
+  },
+  {
+    "id": "general_panel_01",
+    "disease": "General",
+    "topic": "Comprehensive Blood Panel Overview",
+    "source": "BioLens HemaFusion Ensemble Documentation",
+    "source_url": "https://www.hematology.org/education/patients/blood-basics",
+    "text": "The BioLens Comprehensive Blood Panel evaluates separate peripheral smear images across three hematology domains — Anemia (RBC hypochromia/microcytosis), Malaria (Plasmodium parasitized RBCs), and Leukemia (ALL blast morphology: Benign, Early, Pre, Pro) — using a unified multi-backbone deep learning ensemble (PoolFormer-S24, DenseNet-169, and ResNet-101d). Each slot enforces disease-domain validation to reduce mismatched uploads, and outputs a combined PDF summary."
+  },
+  {
+    "id": "general_rag_01",
+    "disease": "General",
+    "topic": "How This Clinical RAG Assistant Works",
+    "source": "BioLens Explainability Architecture",
+    "source_url": "https://arxiv.org/abs/2005.11401",
+    "text": "This assistant uses Retrieval-Augmented Generation (RAG): it embeds your question, retrieves the most relevant sections from BioLens's curated WHO, CDC, ASH, NCCN, ATS/IDSA, and XAI reference knowledge base via cosine similarity, combines them with your exact prediction metadata (class, confidence, focus regions, and optional flip-test result), and generates a grounded answer with inline source citations [1], [2]. This reduces hallucinations compared to ungrounded LLM chat."
+  }
+]

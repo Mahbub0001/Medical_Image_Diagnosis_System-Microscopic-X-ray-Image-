@@ -2,6 +2,23 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useLanguage } from "../utils/i18n";
 
 const ZOOM_LEVELS = [1, 1.5, 2, 3];
+const REGION_COLORS = [
+  { border: "#F59E0B", bg: "rgba(245, 158, 11, 0.22)", badgeText: "#0F172A" },
+  { border: "#22D3EE", bg: "rgba(34, 211, 238, 0.20)", badgeText: "#0F172A" },
+  { border: "#FB7185", bg: "rgba(251, 113, 133, 0.20)", badgeText: "#0F172A" },
+];
+
+function getRegionLabel(reg) {
+  if (reg?.label) return reg.label;
+  const cx = Number(reg?.x || 0) + Number(reg?.w || 0) / 2;
+  const cy = Number(reg?.y || 0) + Number(reg?.h || 0) / 2;
+  const vert = cy < 0.36 ? "upper" : cy > 0.64 ? "lower" : "mid";
+  const horiz = cx < 0.36 ? "left" : cx > 0.64 ? "right" : "center";
+  if (vert === "mid" && horiz === "center") return "center";
+  if (horiz === "center") return `${vert}-center`;
+  if (vert === "mid") return `mid-${horiz}`;
+  return `${vert}-${horiz}`;
+}
 
 export default function GradCamViewer({
   src,
@@ -9,10 +26,13 @@ export default function GradCamViewer({
   filename = "gradcam-heatmap.png",
   compact = false,
   focusRegions = [],
+  regionUnit = "RBC cluster",
 }) {
   const { t } = useLanguage();
-  const [viewMode, setViewMode] = useState("panel"); // "panel" | "overlay"
-  const [opacity, setOpacity] = useState(55); // 0 - 100
+  const [viewMode, setViewMode] = useState("panel");
+  const [opacity, setOpacity] = useState(55);
+  const [showBoxes, setShowBoxes] = useState(true);
+  const [activeRegionIdx, setActiveRegionIdx] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -27,19 +47,16 @@ export default function GradCamViewer({
     setPan({ x: 0, y: 0 });
   }, []);
 
-  // Reset pan when returning to 1x
   useEffect(() => {
-    if (zoom <= 1) {
-      setPan({ x: 0, y: 0 });
-    }
+    if (zoom <= 1) setPan({ x: 0, y: 0 });
   }, [zoom]);
 
-  // Reset view when image source changes
   useEffect(() => {
     resetView();
+    setActiveRegionIdx(null);
+    setShowBoxes(true);
   }, [src, resetView]);
 
-  // Non-passive wheel listener for smooth zoom without scrolling the page when zooming
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -47,10 +64,7 @@ export default function GradCamViewer({
       if (!e.ctrlKey && zoom === 1 && e.deltaY > 0) return;
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.25 : -0.25;
-      setZoom((prev) => {
-        const next = Math.min(3, Math.max(1, Number((prev + delta).toFixed(2))));
-        return next;
-      });
+      setZoom((prev) => Math.min(3, Math.max(1, Number((prev + delta).toFixed(2)))));
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
@@ -59,11 +73,10 @@ export default function GradCamViewer({
   const handleImageLoad = (e) => {
     const { naturalWidth, naturalHeight } = e.currentTarget;
     if (naturalWidth && naturalHeight) {
-      const ratio = naturalWidth / naturalHeight;
       setImgMeta({
         width: naturalWidth,
         height: naturalHeight,
-        isThreePanel: ratio >= 2.2,
+        isThreePanel: naturalWidth / naturalHeight >= 2.2,
       });
     }
   };
@@ -72,22 +85,15 @@ export default function GradCamViewer({
     if (zoom <= 1) return;
     e.preventDefault();
     setIsDragging(true);
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      panX: pan.x,
-      panY: pan.y,
-    };
+    dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const handlePointerMove = (e) => {
     if (!isDragging) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
     setPan({
-      x: dragStartRef.current.panX + dx,
-      y: dragStartRef.current.panY + dy,
+      x: dragStartRef.current.panX + (e.clientX - dragStartRef.current.x),
+      y: dragStartRef.current.panY + (e.clientY - dragStartRef.current.y),
     });
   };
 
@@ -129,59 +135,22 @@ export default function GradCamViewer({
       : "1 / 1";
 
   return (
-    <div
-      className="gradcam-viewer"
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: "12px",
-        background: "var(--card-solid, #0f172a)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Top Toolbar: View Mode Tabs + Zoom + Download */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "8px",
-          padding: compact ? "8px 10px" : "10px 12px",
-          borderBottom: "1px solid var(--border)",
-          background: "var(--hover-bg, rgba(255,255,255,0.03))",
-        }}
-      >
-        {/* View Mode Tabs */}
+    <div className="gradcam-viewer">
+      {/* Toolbar */}
+      <div className="gradcam-toolbar">
         <div
           role="tablist"
           aria-label={t("gradcam_view_mode", "Grad-CAM view mode")}
-          style={{
-            display: "inline-flex",
-            padding: "3px",
-            borderRadius: "8px",
-            background: "var(--input-bg, rgba(15, 23, 42, 0.5))",
-            border: "1px solid var(--border)",
-            gap: "2px",
-          }}
+          className="gradcam-segmented"
         >
           <button
             type="button"
             role="tab"
             aria-selected={viewMode === "panel"}
+            className={`gradcam-seg-btn ${viewMode === "panel" ? "active" : ""}`}
             onClick={() => {
               setViewMode("panel");
               resetView();
-            }}
-            style={{
-              padding: "5px 10px",
-              fontSize: "0.78rem",
-              fontWeight: 600,
-              borderRadius: "6px",
-              border: "none",
-              cursor: "pointer",
-              background: viewMode === "panel" ? "var(--primary, #0891b2)" : "transparent",
-              color: viewMode === "panel" ? "#ffffff" : "var(--muted)",
-              transition: "background 0.15s ease, color 0.15s ease",
             }}
           >
             {imgMeta.isThreePanel
@@ -192,55 +161,27 @@ export default function GradCamViewer({
             type="button"
             role="tab"
             aria-selected={viewMode === "overlay"}
+            className={`gradcam-seg-btn ${viewMode === "overlay" ? "active" : ""}`}
             onClick={() => {
               setViewMode("overlay");
               resetView();
-            }}
-            style={{
-              padding: "5px 10px",
-              fontSize: "0.78rem",
-              fontWeight: 600,
-              borderRadius: "6px",
-              border: "none",
-              cursor: "pointer",
-              background: viewMode === "overlay" ? "var(--primary, #0891b2)" : "transparent",
-              color: viewMode === "overlay" ? "#ffffff" : "var(--muted)",
-              transition: "background 0.15s ease, color 0.15s ease",
             }}
           >
             {t("gradcam_interactive_overlay", "Interactive Overlay")}
           </button>
         </div>
 
-        {/* Zoom Controls + Download */}
-        <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              borderRadius: "8px",
-              border: "1px solid var(--border)",
-              background: "var(--input-bg, rgba(15, 23, 42, 0.5))",
-              padding: "2px",
-              gap: "2px",
-            }}
-          >
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <div className="gradcam-segmented" role="group" aria-label="Zoom level">
             {ZOOM_LEVELS.map((lvl) => (
               <button
                 key={lvl}
                 type="button"
-                onClick={() => setZoom(lvl)}
+                aria-pressed={zoom === lvl}
                 aria-label={`Zoom ${lvl}x`}
-                style={{
-                  padding: "4px 7px",
-                  fontSize: "0.74rem",
-                  fontWeight: 600,
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                  background: zoom === lvl ? "var(--primary, #0891b2)" : "transparent",
-                  color: zoom === lvl ? "#ffffff" : "var(--muted)",
-                }}
+                className={`gradcam-seg-btn tabular-nums ${zoom === lvl ? "active" : ""}`}
+                style={{ padding: "5px 9px" }}
+                onClick={() => setZoom(lvl)}
               >
                 {lvl}x
               </button>
@@ -248,114 +189,74 @@ export default function GradCamViewer({
             {(zoom !== 1 || pan.x !== 0 || pan.y !== 0) && (
               <button
                 type="button"
+                className="gradcam-seg-btn"
                 onClick={resetView}
-                title={t("gradcam_reset_zoom", "Reset zoom & pan")}
-                aria-label={t("gradcam_reset_zoom", "Reset zoom & pan")}
-                style={{
-                  padding: "4px 7px",
-                  fontSize: "0.74rem",
-                  fontWeight: 600,
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                  background: "transparent",
-                  color: "var(--heading)",
-                }}
+                title={t("gradcam_reset_zoom", "Reset zoom and pan")}
               >
-                {t("reset", "Reset")}
+                {t("common.reset", "Reset")}
               </button>
             )}
           </div>
 
           <button
             type="button"
+            className="secondary-btn secondary-btn--sm"
             onClick={handleDownload}
             disabled={downloading}
-            title={t("gradcam_download", "Download Heatmap")}
-            aria-label={t("gradcam_download", "Download Heatmap")}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "5px",
-              padding: "5px 10px",
-              fontSize: "0.76rem",
-              fontWeight: 600,
-              borderRadius: "8px",
-              border: "1px solid var(--border)",
-              background: "var(--card, transparent)",
-              color: "var(--heading)",
-              cursor: downloading ? "wait" : "pointer",
-            }}
+            aria-label={t("gradcam_download", "Download heatmap")}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
             </svg>
-            <span>{downloading ? t("downloading", "Saving...") : t("download", "Save")}</span>
+            <span>{downloading ? t("common.loading", "Saving...") : "Save"}</span>
           </button>
         </div>
       </div>
 
-      {/* Opacity Slider Bar (Interactive Overlay mode) */}
+      {/* Opacity Slider Bar */}
       {viewMode === "overlay" && imgMeta.isThreePanel && (
         <div
           style={{
             display: "flex",
             alignItems: "center",
             gap: "12px",
-            padding: "8px 14px",
+            padding: "9px 14px",
             borderBottom: "1px solid var(--border)",
-            background: "var(--hover-bg, rgba(255,255,255,0.02))",
-            fontSize: "0.8rem",
+            background: "var(--surface-subtle)",
+            fontSize: "0.82rem",
           }}
         >
-          <span style={{ color: "var(--label-color, var(--text))", fontWeight: 600, whiteSpace: "nowrap" }}>
-            {t("gradcam_overlay_opacity", "Activation Opacity")}:
-          </span>
+          <label htmlFor="gradcam-opacity-slider" style={{ color: "var(--label-color)", fontWeight: 600, whiteSpace: "nowrap" }}>
+            {t("gradcam_overlay_opacity", "Activation opacity")}
+          </label>
           <input
+            id="gradcam-opacity-slider"
             type="range"
             min="0"
             max="100"
             value={opacity}
             onChange={(e) => setOpacity(Number(e.target.value))}
-            aria-label={t("gradcam_overlay_opacity", "Activation Opacity")}
-            style={{
-              flex: 1,
-              accentColor: "var(--primary, #0891b2)",
-              cursor: "pointer",
-            }}
+            style={{ flex: 1 }}
           />
-          <span
-            style={{
-              minWidth: "38px",
-              textAlign: "right",
-              fontWeight: 700,
-              color: "var(--primary, #0891b2)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
+          <span className="tabular-nums" style={{ minWidth: "42px", textAlign: "right", fontWeight: 700, color: "var(--primary)" }}>
             {opacity}%
           </span>
         </div>
       )}
 
-      {/* Image Viewport with Zoom & Pan */}
+      {/* Stage */}
       <div
         ref={viewportRef}
+        className="gradcam-stage"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{
-          position: "relative",
-          overflow: "hidden",
-          background: "#090e17",
           cursor: zoom > 1 ? (isDragging ? "grabbing" : "grab") : "default",
           touchAction: zoom > 1 ? "none" : "pan-y",
           userSelect: "none",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: compact ? "160px" : "200px",
+          minHeight: compact ? "180px" : "240px",
         }}
       >
         <div
@@ -363,7 +264,7 @@ export default function GradCamViewer({
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
             transformOrigin: "center center",
             transition: isDragging ? "none" : "transform 0.15s ease-out",
-            width: viewMode === "overlay" && imgMeta.isThreePanel ? "min(100%, 340px)" : "100%",
+            width: viewMode === "overlay" && imgMeta.isThreePanel ? "min(100%, 380px)" : "100%",
           }}
         >
           {viewMode === "panel" || !imgMeta.isThreePanel ? (
@@ -372,24 +273,10 @@ export default function GradCamViewer({
               alt={alt}
               onLoad={handleImageLoad}
               draggable={false}
-              style={{
-                width: "100%",
-                height: "auto",
-                display: "block",
-                objectFit: "contain",
-              }}
+              style={{ width: "100%", height: "auto", display: "block", objectFit: "contain" }}
             />
           ) : (
-            <div
-              style={{
-                position: "relative",
-                width: "100%",
-                aspectRatio: panelAspect,
-                overflow: "hidden",
-                margin: "0 auto",
-              }}
-            >
-              {/* Left Panel: Original Input */}
+            <div style={{ position: "relative", width: "100%", aspectRatio: panelAspect, overflow: "hidden", margin: "0 auto" }}>
               <img
                 src={src}
                 alt={`${alt} - Input`}
@@ -407,7 +294,6 @@ export default function GradCamViewer({
                   pointerEvents: "none",
                 }}
               />
-              {/* Middle Panel: Activation Map overlaid */}
               <img
                 src={src}
                 alt={`${alt} - Activation`}
@@ -427,102 +313,185 @@ export default function GradCamViewer({
                 }}
               />
 
-              {/* Focus Regions Bounding Boxes Overlay (Tier A) */}
-              {focusRegions && focusRegions.length > 0 && viewMode === "overlay" && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: "-100%",
-                    width: "300%",
-                    height: "100%",
-                    pointerEvents: "none",
-                  }}
-                >
-                  {focusRegions.map((reg, idx) => (
-                    <div
-                      key={idx}
-                      title={`Focus Region #${idx + 1} (Score: ${(reg.score * 100).toFixed(1)}%)`}
-                      style={{
-                        position: "absolute",
-                        left: `${(reg.x / 3) * 100}%`,
-                        top: `${reg.y * 100}%`,
-                        width: `${(reg.w / 3) * 100}%`,
-                        height: `${reg.h * 100}%`,
-                        border: "2px dashed #f59e0b",
-                        background: "rgba(245, 158, 11, 0.18)",
-                        borderRadius: "4px",
-                        boxSizing: "border-box",
-                      }}
-                    >
-                      <span
+              {showBoxes && focusRegions && focusRegions.length > 0 && viewMode === "overlay" && (
+                <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+                  {focusRegions.map((reg, idx) => {
+                    const palette = REGION_COLORS[idx % REGION_COLORS.length];
+                    const isFocused = activeRegionIdx === idx;
+                    const isDimmed = activeRegionIdx !== null && activeRegionIdx !== idx;
+                    const labelTop = reg.y < 0.08 ? "2px" : "-22px";
+                    return (
+                      <div
+                        key={idx}
+                        title={`Focus ${idx + 1}: ${getRegionLabel(reg)} ${regionUnit} (${(reg.score * 100).toFixed(0)}%)`}
                         style={{
                           position: "absolute",
-                          top: "-18px",
-                          left: "0",
-                          background: "#f59e0b",
-                          color: "#0f172a",
-                          fontSize: "0.6rem",
-                          fontWeight: 700,
-                          padding: "1px 4px",
-                          borderRadius: "3px",
-                          whiteSpace: "nowrap",
+                          left: `${reg.x * 100}%`,
+                          top: `${reg.y * 100}%`,
+                          width: `${reg.w * 100}%`,
+                          height: `${reg.h * 100}%`,
+                          border: `${isFocused ? 3 : 2}px ${isFocused ? "solid" : "dashed"} ${palette.border}`,
+                          background: palette.bg,
+                          borderRadius: "4px",
+                          opacity: isDimmed ? 0.3 : 1,
                         }}
                       >
-                        #{idx + 1} {(reg.score * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                  ))}
+                        <span
+                          className="tabular-nums"
+                          style={{
+                            position: "absolute",
+                            top: labelTop,
+                            left: 0,
+                            background: palette.border,
+                            color: palette.badgeText,
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            whiteSpace: "nowrap",
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          #{idx + 1} {(reg.score * 100).toFixed(0)}%
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* Zoom Hint Badge */}
         {zoom > 1 && (
           <div
+            className="tabular-nums"
             style={{
               position: "absolute",
-              bottom: "8px",
-              right: "8px",
-              padding: "3px 8px",
+              bottom: "10px",
+              right: "10px",
+              padding: "4px 10px",
               borderRadius: "6px",
-              background: "rgba(9, 14, 23, 0.78)",
-              color: "#e2e8f0",
-              fontSize: "0.72rem",
+              background: "rgba(9, 14, 23, 0.85)",
+              color: "#F8FAFC",
+              fontSize: "0.75rem",
               fontWeight: 600,
               pointerEvents: "none",
-              border: "1px solid rgba(255,255,255,0.12)",
+              border: "1px solid rgba(255,255,255,0.16)",
             }}
           >
-            {zoom}x · {t("gradcam_drag_pan", "Drag to pan")}
+            {zoom}x — {t("gradcam_drag_pan", "Drag to pan")}
           </div>
         )}
       </div>
 
+      {/* Focus Region Chips */}
+      {focusRegions && focusRegions.length > 0 && (
+        <div
+          style={{
+            padding: "10px 12px",
+            borderTop: "1px solid var(--border)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--muted)" }}>
+              {t("gradcam_focus_regions", "Top focus areas")}
+            </span>
+            <button
+              type="button"
+              aria-pressed={showBoxes}
+              onClick={() => {
+                setShowBoxes((v) => !v);
+                if (!showBoxes && imgMeta.isThreePanel) setViewMode("overlay");
+              }}
+              className="secondary-btn secondary-btn--sm"
+              style={{
+                minHeight: "34px",
+                padding: "3px 10px",
+                fontSize: "0.75rem",
+                background: showBoxes ? "var(--warning-soft)" : "var(--card)",
+                borderColor: showBoxes ? "var(--warning-border)" : "var(--border)",
+                color: showBoxes ? "var(--warning)" : "var(--muted)",
+              }}
+            >
+              {showBoxes ? "Boxes on" : "Boxes off"}
+            </button>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            {focusRegions.map((reg, idx) => {
+              const palette = REGION_COLORS[idx % REGION_COLORS.length];
+              const isSelected = activeRegionIdx === idx && viewMode === "overlay";
+              const pct = Math.round((Number(reg.score) || 0) * 100);
+              const loc = getRegionLabel(reg);
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    if (isSelected) {
+                      setActiveRegionIdx(null);
+                    } else {
+                      setActiveRegionIdx(idx);
+                      setShowBoxes(true);
+                      if (imgMeta.isThreePanel) setViewMode("overlay");
+                    }
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    minHeight: "34px",
+                    padding: "5px 11px",
+                    borderRadius: "var(--radius-pill)",
+                    border: `1px solid ${palette.border}`,
+                    background: isSelected ? palette.border : palette.bg,
+                    color: isSelected ? palette.badgeText : "var(--heading)",
+                    fontFamily: "inherit",
+                    fontSize: "0.76rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      background: isSelected ? palette.badgeText : palette.border,
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span className="tabular-nums">
+                    #{idx + 1}: {loc} {regionUnit} ({pct}%)
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Footer Caption */}
       <div
         style={{
-          padding: "7px 12px",
-          fontSize: "0.76rem",
+          padding: "8px 12px",
+          fontSize: "0.78rem",
           color: "var(--muted)",
           textAlign: "center",
           borderTop: "1px solid var(--border)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "8px",
-          flexWrap: "wrap",
+          background: "var(--card)",
         }}
       >
-        {viewMode === "panel" && imgMeta.isThreePanel ? (
-          <span>{t("gradcam_caption_3panel", "Input Image | Activation Map | Grad-CAM Overlay")}</span>
-        ) : viewMode === "overlay" && imgMeta.isThreePanel ? (
-          <span>{t("gradcam_caption_overlay", "Interactive Input + Activation Overlay (drag slider to inspect)")}</span>
-        ) : (
-          <span>{t("gradcam_caption_single", "Grad-CAM Explainability Map")}</span>
-        )}
+        {viewMode === "panel" && imgMeta.isThreePanel
+          ? t("gradcam_caption_3panel", "Input Image | Activation Map | Grad-CAM Overlay")
+          : viewMode === "overlay" && imgMeta.isThreePanel
+          ? t("gradcam_caption_overlay", "Interactive Input + Activation Overlay")
+          : t("gradcam_caption_single", "Grad-CAM Explainability Map")}
       </div>
     </div>
   );

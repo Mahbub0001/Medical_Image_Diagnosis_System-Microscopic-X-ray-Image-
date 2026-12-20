@@ -13,6 +13,10 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "light" ? "#F0FDFA" : "#090E17");
+    }
     try {
       localStorage.setItem("theme", theme);
     } catch {}

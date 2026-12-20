@@ -52,7 +52,7 @@ export default function MobileNavigationHandler() {
           style: isDark ? Style.Dark : Style.Light,
         });
         await StatusBar.setBackgroundColor({
-          color: isDark ? "#090d16" : "#f1f5f9",
+          color: isDark ? "#090E17" : "#F0FDFA",
         });
       } catch (err) {
         console.warn("StatusBar style sync error:", err);

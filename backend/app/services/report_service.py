@@ -1,4 +1,5 @@
 import uuid
+from xml.sax.saxutils import escape as _xml_escape
 import httpx
 from pathlib import Path
 from datetime import datetime
@@ -449,8 +450,10 @@ def generate_text_report(
     # ── AI Clinician Note (explainability verdict) ────────────────────────────
     clinician_note = prediction.get("clinician_note") or ""
     if clinician_note:
-        elements.extend(_section_label("AI Clinician Note (Explainability Verdict)", styles))
-        note_table = Table([[Paragraph(clinician_note, styles["body"])]], colWidths=[170 * mm])
+        note_src = prediction.get("clinician_note_source") or ""
+        src_badge = " (Gemini AI)" if note_src == "gemini" else (" (Clinical Template)" if note_src == "template" else "")
+        elements.extend(_section_label(f"Clinician Note{src_badge}", styles))
+        note_table = Table([[Paragraph(_xml_escape(str(clinician_note)), styles["body"])]], colWidths=[170 * mm])
         note_table.setStyle(TableStyle([
             ("FONTNAME",     (0, 0), (-1, -1), "Helvetica"),
             ("FONTSIZE",     (0, 0), (-1, -1), 10),
@@ -699,6 +702,27 @@ def generate_combined_report(
                 ("LINEBELOW",     (0, 0), (-1, -1), 0.5, C_BORDER),
             ]))
             panel_block.append(hm_wrap)
+
+        # AI Clinician Note (Tier C)
+        c_note = finding.get("clinician_note", "")
+        if c_note:
+            panel_block.append(Spacer(1, 3 * mm))
+            panel_block.append(Paragraph(
+                "CLINICIAN NOTE (EXPLAINABILITY VERDICT)",
+                ParagraphStyle("CNH", fontSize=8, fontName="Helvetica-Bold",
+                               textColor=C_MUTED, leading=11, spaceBefore=1 * mm)
+            ))
+            panel_block.append(Spacer(1, 1 * mm))
+            cn_t = Table([[Paragraph(_xml_escape(str(c_note)), styles["body_small"])]], colWidths=[170 * mm])
+            cn_t.setStyle(TableStyle([
+                ("BACKGROUND",    (0, 0), (-1, -1), HexColor("#f0f9ff")),
+                ("TOPPADDING",    (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("LEFTPADDING",   (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
+                ("LINEBEFORE",    (0, 0), (0, -1), 3, C_ACCENT),
+            ]))
+            panel_block.append(cn_t)
 
         # Clinical suggestion
         sug = finding.get("suggestion", "")
