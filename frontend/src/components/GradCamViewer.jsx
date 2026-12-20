@@ -8,6 +8,7 @@ export default function GradCamViewer({
   alt = "Grad-CAM Activation Heatmap",
   filename = "gradcam-heatmap.png",
   compact = false,
+  focusRegions = [],
 }) {
   const { t } = useLanguage();
   const [viewMode, setViewMode] = useState("panel"); // "panel" | "overlay"
@@ -425,6 +426,55 @@ export default function GradCamViewer({
                   transition: "opacity 0.08s linear",
                 }}
               />
+
+              {/* Focus Regions Bounding Boxes Overlay (Tier A) */}
+              {focusRegions && focusRegions.length > 0 && viewMode === "overlay" && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: "-100%",
+                    width: "300%",
+                    height: "100%",
+                    pointerEvents: "none",
+                  }}
+                >
+                  {focusRegions.map((reg, idx) => (
+                    <div
+                      key={idx}
+                      title={`Focus Region #${idx + 1} (Score: ${(reg.score * 100).toFixed(1)}%)`}
+                      style={{
+                        position: "absolute",
+                        left: `${(reg.x / 3) * 100}%`,
+                        top: `${reg.y * 100}%`,
+                        width: `${(reg.w / 3) * 100}%`,
+                        height: `${reg.h * 100}%`,
+                        border: "2px dashed #f59e0b",
+                        background: "rgba(245, 158, 11, 0.18)",
+                        borderRadius: "4px",
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: "-18px",
+                          left: "0",
+                          background: "#f59e0b",
+                          color: "#0f172a",
+                          fontSize: "0.6rem",
+                          fontWeight: 700,
+                          padding: "1px 4px",
+                          borderRadius: "3px",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        #{idx + 1} {(reg.score * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

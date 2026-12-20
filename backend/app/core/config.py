@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # Hugging Face Space ML Server URL
     hf_space_url: str | None = None
 
+    # Google Gemini API key (optional, for clinician-note explainability)
+    gemini_api_key: str | None = None
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

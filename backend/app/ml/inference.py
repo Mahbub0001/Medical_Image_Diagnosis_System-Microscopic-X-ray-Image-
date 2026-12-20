@@ -15,6 +15,8 @@ import matplotlib.cm as cm
 
 from ..core.config import settings
 from .model_loader import RegistryModelLoader
+from .explainability import extract_focus_regions, regions_to_mask
+from .clinician_note import generate_clinician_note
 
 transform = transforms.Compose([
     transforms.Resize((224, 224)),
@@ -46,11 +48,14 @@ def clinical_suggestion(predicted_class: str, risk_level: str) -> str:
     return "Please review this result with a healthcare professional for confirmation."
 
 
-def generate_gradcam_heatmap(model, tensor, image_path: str, pred_idx: int) -> str:
+def generate_gradcam_heatmap(model, tensor, image_path: str, pred_idx: int,
+                            regions_out: dict = None) -> str:
     """
     Generate a real Grad-CAM heatmap by hooking into ResNet-18's final 
     convolutional layer (layer4), computing gradient-weighted activations, 
     and overlaying the result on the original image.
+    
+    If `regions_out` is a dict, top focus regions are stored under "regions".
     """
     activations = []
     gradients = []
@@ -99,6 +104,9 @@ def generate_gradcam_heatmap(model, tensor, image_path: str, pred_idx: int) -> s
             original_image.size, resample=Image.BILINEAR
         )
     ) / 255.0
+
+    if regions_out is not None:
+        regions_out["regions"] = extract_focus_regions(cam_resized)
 
     heatmap_colored = cm.jet(cam_resized)[:, :, :3]
     original_arr = np.array(original_image).astype(np.float32) / 255.0
@@ -352,13 +360,21 @@ def find_best_gradcam_layer(ensemble_model):
     return candidate
 
 
-def generate_ensemble_gradcam_heatmap(ensemble_model, tensor: torch.Tensor, image_path: str, pred_idx: int) -> str:
+def generate_ensemble_gradcam_heatmap(ensemble_model, tensor: torch.Tensor,
+                                      image_path: str, pred_idx: int,
+                                      regions_out: dict = None) -> str:
+    """Generate Grad-CAM heatmap for the blood ensemble model.
+
+    If `regions_out` is a dict, top focus regions are stored under "regions".
+    """
     device = next(ensemble_model.parameters()).device
     tensor = tensor.to(device)
 
     target_layer = find_best_gradcam_layer(ensemble_model)
 
     if target_layer is None:
+        if regions_out is not None:
+            regions_out["regions"] = []
         return generate_fallback_heatmap(image_path)
 
     activations = []
@@ -414,6 +430,9 @@ def generate_ensemble_gradcam_heatmap(ensemble_model, tensor: torch.Tensor, imag
         )
     ) / 255.0
 
+    if regions_out is not None:
+        regions_out["regions"] = extract_focus_regions(cam_resized)
+
     heatmap_colored = cm.jet(cam_resized)[:, :, :3]
     original_arr = np.array(original_image).astype(np.float32) / 255.0
     blended = 0.55 * heatmap_colored + 0.45 * original_arr
@@ -461,12 +480,16 @@ def run_blood_ensemble_prediction(image_path: str) -> Dict:
     norm_name = raw_class_name.lower().strip()
     display_disease, display_class = NORM_CLASS_MAPPINGS.get(norm_name, ("Blood Disease", raw_class_name))
 
+    explain_out: dict = {}
     fresh_tensor = transform(image).unsqueeze(0)
     try:
-        heatmap_path = generate_ensemble_gradcam_heatmap(model, fresh_tensor, image_path, pred_idx)
+        heatmap_path = generate_ensemble_gradcam_heatmap(
+            model, fresh_tensor, image_path, pred_idx, regions_out=explain_out
+        )
     except Exception as e:
         print(f"Grad-CAM generation failed for ensemble model: {e}")
         heatmap_path = generate_fallback_heatmap(image_path)
+        explain_out["regions"] = []
 
     probabilities = {}
     for idx, name in enumerate(BLOOD_ENSEMBLE_CLASSES):
@@ -476,7 +499,7 @@ def run_blood_ensemble_prediction(image_path: str) -> Dict:
 
     risk_level = risk_level_from_prediction(display_class, confidence)
 
-    return {
+    result = {
         "predicted_disease": display_disease,
         "predicted_class": display_class,
         "confidence": confidence,
@@ -484,9 +507,18 @@ def run_blood_ensemble_prediction(image_path: str) -> Dict:
         "risk_level": risk_level,
         "probabilities": probabilities,
         "suggestion": clinical_suggestion(display_class, risk_level),
+        "focus_regions": explain_out.get("regions", []),
         "heatmap_url": f"/static/heatmaps/{Path(heatmap_path).name}",
         "report_url": None,
     }
+
+    try:
+        result["clinician_note"] = generate_clinician_note(result, result["focus_regions"])
+    except Exception as e:
+        print(f"Notice: clinician note generation failed: {e}")
+        result["clinician_note"] = clinical_suggestion(display_class, risk_level)
+
+    return result
 
 
 def run_ensemble(image_path: str, disease_key: str) -> Dict:
@@ -520,10 +552,14 @@ def run_ensemble(image_path: str, disease_key: str) -> Dict:
     confidence = float(weighted_probs[pred_idx])
     predicted_class = class_names[pred_idx]
 
+    explain_out: dict = {}
     fresh_tensor = transform(image).unsqueeze(0)
-    heatmap_path = generate_gradcam_heatmap(last_model, fresh_tensor, image_path, pred_idx)
+    heatmap_path = generate_gradcam_heatmap(
+        last_model, fresh_tensor, image_path, pred_idx, regions_out=explain_out
+    )
 
-    return {
+    focus_regions = explain_out.get("regions", [])
+    result = {
         "predicted_disease": disease_entry["display_name"],
         "predicted_class": predicted_class,
         "confidence": confidence,
@@ -531,9 +567,18 @@ def run_ensemble(image_path: str, disease_key: str) -> Dict:
         "risk_level": risk_level_from_prediction(predicted_class, confidence),
         "probabilities": {class_names[i]: float(weighted_probs[i]) for i in range(len(class_names))},
         "suggestion": clinical_suggestion(predicted_class, risk_level_from_prediction(predicted_class, confidence)),
+        "focus_regions": focus_regions,
         "heatmap_url": f"/static/heatmaps/{Path(heatmap_path).name}",
         "report_url": None,
     }
+
+    try:
+        result["clinician_note"] = generate_clinician_note(result, focus_regions)
+    except Exception as e:
+        print(f"Notice: clinician note generation failed: {e}")
+        result["clinician_note"] = clinical_suggestion(predicted_class, result["risk_level"])
+
+    return result
 
 
 def generate_fallback_heatmap(image_path: str) -> str:
@@ -718,6 +763,70 @@ def run_yolo_prediction(image_path: str) -> Dict:
         "heatmap_url": f"/static/heatmaps/{Path(heatmap_path).name}",
         "report_url": None,
     }
+
+def run_occlusion_flip_test(image_path: str, disease_key: str, regions: list) -> Dict:
+    """
+    Occlusion / flip-test: mask the top focus regions, re-run inference,
+    and measure how much the predicted-class confidence drops. A sharp drop
+    proves the model localized its decision on those regions.
+    """
+    from PIL import Image as _Image
+    from .explainability import regions_to_mask
+
+    image = _Image.open(image_path).convert("RGB")
+    if regions:
+        masked_arr = regions_to_mask(image, regions)
+        masked_img = _Image.fromarray(masked_arr, mode="RGB")
+    else:
+        masked_img = image
+
+    tmp_path = Path(settings.upload_dir) / f"occlusion_{uuid.uuid4().hex}.jpg"
+    masked_img.save(tmp_path, format="JPEG", quality=90)
+
+    try:
+        if disease_key == "blood":
+            model = get_blood_ensemble_model()
+            device = next(model.parameters()).device
+            tensor = transform(_Image.open(tmp_path)).unsqueeze(0).to(device)
+            with torch.no_grad():
+                raw_out = model(tensor)
+                if isinstance(model, TrueMultiNet5):
+                    probs = F.softmax(raw_out, dim=1)[0].cpu().numpy()
+                else:
+                    probs = raw_out[0].cpu().numpy()
+            pred_idx = int(np.argmax(probs))
+            masked_class = BLOOD_ENSEMBLE_CLASSES[pred_idx]
+            norm = NORM_CLASS_MAPPINGS.get(masked_class.lower().strip(), ("Unknown", masked_class))
+            masked_class = f"{norm[0]}: {norm[1]}"
+            masked_conf = float(probs[pred_idx])
+        else:
+            loader = RegistryModelLoader(settings.model_registry_path)
+            registry = loader.load_registry()
+            entry = registry[disease_key]
+            tensor = transform(_Image.open(tmp_path)).unsqueeze(0)
+            weighted = None
+            class_names = None
+            with torch.no_grad():
+                for model_key, info in entry["models"].items():
+                    m, names, _meta = loader.load_model(disease_key, model_key)
+                    p = torch.softmax(m(tensor), dim=1).cpu().numpy()[0]
+                    w = info["weight"]
+                    weighted = p * w if weighted is None else weighted + p * w
+                    class_names = names
+            pred_idx = int(np.argmax(weighted))
+            masked_class = class_names[pred_idx]
+            masked_conf = float(weighted[pred_idx])
+
+        return {
+            "masked_predicted_class": masked_class,
+            "masked_confidence": masked_conf,
+        }
+    finally:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+
 
 def clear_yolo_cache():
     global _yolo_model_cache

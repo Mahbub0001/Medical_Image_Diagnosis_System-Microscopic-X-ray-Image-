@@ -4,6 +4,7 @@ import { compressImage } from "../utils/imageCompressor";
 import { useLanguage } from "../utils/i18n";
 import { SAMPLE_BLOOD_TESTS, createSampleFile } from "../utils/sampleImages";
 import GradCamViewer from "../components/GradCamViewer";
+import FlipTestPanel from "../components/FlipTestPanel";
 import ServerSettingsModal from "../components/ServerSettingsModal";
 
 // ── Inline SVG Icons (Clinical Teal / Emerald System) ────────────────────────
@@ -476,9 +477,17 @@ function FindingPanel({ finding, index, t }) {
                 alt={`${finding.test_label} Grad-CAM Heatmap`}
                 filename={`gradcam-${(finding.test_label || "blood").toLowerCase()}.png`}
                 compact
+                focusRegions={finding.focus_regions || []}
               />
             </div>
           )}
+
+          <FlipTestPanel
+            finding={finding}
+            originalConfidence={finding.confidence}
+            originalClass={finding.predicted_class}
+            t={t}
+          />
 
           {finding.suggestion && (
             <p className="finding-suggestion">{finding.suggestion}</p>

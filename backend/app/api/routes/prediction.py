@@ -17,6 +17,8 @@ from ...services.report_service import generate_text_report, generate_combined_r
 from ...services.cloudinary_service import upload_file_to_cloudinary
 from ...db.session import SessionLocal
 from ...db.models import Prediction
+from ...ml.inference import run_occlusion_flip_test
+from ...ml.clinician_note import generate_clinician_note
 from typing import Optional, Dict
 
 def format_db_url(path: Optional[str], default_prefix: str) -> Optional[str]:
@@ -207,7 +209,10 @@ async def analyze_image(
         patient_name=patient_name,
         phone_number=phone_number,
         notes=f"Patient: {patient_name} | Phone: {phone_number or 'N/A'}",
-        probabilities_json=json.dumps(prediction_result.get("probabilities", {})),
+        probabilities_json=json.dumps({
+            "probabilities": prediction_result.get("probabilities", {}),
+            "focus_regions": prediction_result.get("focus_regions", []),
+        }),
     )
     db.add(db_prediction)
     db.flush()  # Populates ID in 1 step without separate network commit
@@ -392,7 +397,10 @@ async def analyze_comprehensive(
                 f"[Comprehensive Panel | {item['disease_label']}] "
                 f"Patient: {patient_name} | Phone: {phone_number or 'N/A'}"
             ),
-            probabilities_json = json.dumps(pred_res.get("probabilities", {})),
+            probabilities_json = json.dumps({
+                "probabilities": pred_res.get("probabilities", {}),
+                "focus_regions": pred_res.get("focus_regions", []),
+            }),
         )
         db.add(db_pred)
         db_predictions.append((db_pred, pred_res, item))
@@ -560,6 +568,75 @@ def _apply_history_filters(
         if rf and rf.lower() != "all":
             query = query.filter(Prediction.risk_level.ilike(f"%{rf}%"))
     return query
+
+
+from pydantic import BaseModel
+
+class ExplainFlipRequest(BaseModel):
+    prediction_id: int
+    disease_key: str = "blood"
+
+@router.post("/explain-flip")
+def explain_flip(payload: ExplainFlipRequest, db: Session = Depends(get_db)):
+    """
+    Occlusion flip-test: re-runs inference with the top focus regions masked.
+    A significant confidence drop proves the diagnosis is spatially anchored.
+    """
+    pred = db.query(Prediction).filter(Prediction.id == payload.prediction_id).first()
+    if not pred:
+        raise HTTPException(status_code=404, detail="Prediction not found")
+
+    # Resolve the original image on local disk
+    raw_path = pred.input_image_path or ""
+    if raw_path.startswith("/"):
+        candidate = Path(settings.upload_dir) / Path(raw_path).name
+    else:
+        candidate = Path(raw_path)
+    if not candidate.exists():
+        raise HTTPException(status_code=404, detail="Original image no longer available on this server")
+
+    regions: list = []
+    try:
+        stored = json.loads(pred.probabilities_json or "{}")
+        regions = stored.get("focus_regions", []) if isinstance(stored, dict) else []
+    except Exception:
+        regions = []
+
+    original_class = pred.predicted_class
+    original_conf = float(pred.confidence or 0.0)
+
+    flip = run_occlusion_flip_test(str(candidate), payload.disease_key, regions)
+    masked_conf = float(flip["masked_confidence"])
+    masked_class = flip["masked_predicted_class"]
+    drop = max(0.0, original_conf - masked_conf)
+
+    if drop >= 0.15 or str(masked_class).lower() != str(original_class).lower():
+        verdict = "confirmed"
+        explanation = (
+            f"Masking the top activation regions dropped confidence from "
+            f"{original_conf * 100:.1f}% to {masked_conf * 100:.1f}% "
+            f"({drop * 100:.1f} points), proving the model's diagnosis is "
+            "spatially anchored to the highlighted focus regions."
+        )
+    else:
+        verdict = "diffuse"
+        explanation = (
+            f"Masking the top activation regions barely changed confidence "
+            f"({original_conf * 100:.1f} \u2192 {masked_conf * 100:.1f}%), indicating "
+            "the model relied on diffuse, whole-field features."
+        )
+
+    return {
+        "prediction_id": pred.id,
+        "disease_key": payload.disease_key,
+        "original_class": original_class,
+        "original_confidence": original_conf,
+        "masked_class": masked_class,
+        "masked_confidence": masked_conf,
+        "confidence_drop": round(drop, 4),
+        "verdict": verdict,
+        "explanation": explanation,
+    }
 
 
 @router.get("/history")
@@ -733,12 +810,17 @@ def reconstruct_prediction_result(prediction: Prediction) -> dict:
     confidence = prediction.confidence
 
     probabilities = {}
+    focus_regions = []
     raw_probs_json = getattr(prediction, "probabilities_json", None)
     if raw_probs_json:
         try:
             parsed = json.loads(raw_probs_json)
-            if isinstance(parsed, dict) and parsed:
-                probabilities = {str(k): float(v) for k, v in parsed.items()}
+            if isinstance(parsed, dict):
+                if "probabilities" in parsed or "focus_regions" in parsed:
+                    probabilities = {str(k): float(v) for k, v in (parsed.get("probabilities") or {}).items()}
+                    focus_regions = parsed.get("focus_regions") or []
+                else:
+                    probabilities = {str(k): float(v) for k, v in parsed.items()}
         except (TypeError, ValueError):
             probabilities = {}
 
@@ -784,11 +866,24 @@ def reconstruct_prediction_result(prediction: Prediction) -> dict:
         "certainty": prediction.certainty,
         "risk_level": prediction.risk_level,
         "probabilities": probabilities,
+        "focus_regions": focus_regions,
         "suggestion": clinical_suggestion(prediction.predicted_class, prediction.risk_level),
         "heatmap_path": prediction.heatmap_path,
         "heatmap_url": prediction.heatmap_path,
         "report_url": format_db_url(prediction.report_path, "/static/reports/"),
     }
+
+
+def _attach_clinician_note(result: dict, focus_regions: list) -> None:
+    """Attach a clinician note to a reconstructed result (best effort)."""
+    try:
+        from ...ml.clinician_note import generate_clinician_note
+        note = generate_clinician_note(result, focus_regions)
+        if note:
+            result["clinician_note"] = note
+    except Exception as e:
+        print(f"Notice: clinician note attach failed: {e}")
+
 
 def delete_temp_file(path: str):
     try:

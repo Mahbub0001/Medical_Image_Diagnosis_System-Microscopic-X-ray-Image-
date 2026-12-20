@@ -446,6 +446,25 @@ def generate_text_report(
         elements.append(KeepTogether([hm_table]))
         elements.append(Spacer(1, 5 * mm))
 
+    # ── AI Clinician Note (explainability verdict) ────────────────────────────
+    clinician_note = prediction.get("clinician_note") or ""
+    if clinician_note:
+        elements.extend(_section_label("AI Clinician Note (Explainability Verdict)", styles))
+        note_table = Table([[Paragraph(clinician_note, styles["body"])]], colWidths=[170 * mm])
+        note_table.setStyle(TableStyle([
+            ("FONTNAME",     (0, 0), (-1, -1), "Helvetica"),
+            ("FONTSIZE",     (0, 0), (-1, -1), 10),
+            ("TEXTCOLOR",    (0, 0), (-1, -1), C_TEXT),
+            ("BACKGROUND",   (0, 0), (-1, -1), C_ROW_ALT),
+            ("TOPPADDING",   (0, 0), (-1, -1), 10),
+            ("BOTTOMPADDING",(0, 0), (-1, -1), 10),
+            ("LEFTPADDING",  (0, 0), (-1, -1), 12),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+            ("LINEBEFORE",   (0, 0), (0, -1), 4, C_ACCENT),
+        ]))
+        elements.append(KeepTogether([note_table]))
+        elements.append(Spacer(1, 5 * mm))
+
     # ── Clinical Recommendation ──────────────────────────────────────────────
     elements.extend(_section_label("Clinical Recommendation", styles))
     suggestion = prediction.get("suggestion", "No suggestion available.")
